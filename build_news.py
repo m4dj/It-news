@@ -24,7 +24,9 @@ COMMON_DEAL_EXCLUDE = [
     "promo code", "cheapest", "best cases", "hands-on review"
 ]
 
-# Seznam vseh virov (kategorije: critical, win11, windows, m365, android, cyber, software)
+EU_PRIORITY_COUNTRIES = {"SI", "AT", "HR", "IT", "HU", "DE", "CH", "FR", "GB", "NL", "BE", "PL", "CZ", "SK", "ES"}
+
+# Seznam vseh virov (kategorije: critical, windows, m365, android, darkweb, cyber, software)
 FEEDS = [
     # 🔴 Kritična opozorila & uradni viri
     {"name": "SI-CERT", "url": "https://www.cert.si/feed/", "category": "critical", "priority": 10, "max_items": 15},
@@ -34,9 +36,17 @@ FEEDS = [
     {"name": "ZDI Advisories", "url": "https://www.zerodayinitiative.com/rss/published", "category": "critical", "priority": 7, "max_items": 12},
     {"name": "Google TAG", "url": "https://blog.google/threat-analysis-group/rss/", "category": "critical", "priority": 9, "max_items": 10},
 
+    # 🕳️ Dark Web, Uhajanja podatkov & Cybercrime
+    {"name": "DataBreaches.net", "url": "https://www.databreaches.net/feed/", "category": "darkweb", "priority": 10, "max_items": 20},
+    {"name": "The Record", "url": "https://therecord.media/feed/", "category": "darkweb", "priority": 9, "max_items": 18},
+    {"name": "DataBreachToday", "url": "https://ransomware.databreachtoday.com/rssFeeds.php?type=main", "category": "darkweb", "priority": 8, "max_items": 15},
+    {"name": "Security Affairs", "url": "https://securityaffairs.com/feed", "category": "darkweb", "priority": 8, "max_items": 18},
+    {"name": "HackRead", "url": "https://www.hackread.com/feed/", "category": "darkweb", "priority": 8, "max_items": 18},
+
     # 🛡️ Cyber Security novice & analize
     {"name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/feed/", "category": "cyber", "priority": 10, "max_items": 25},
     {"name": "The Hacker News", "url": "https://thehackernews.com/feeds/posts/default", "category": "cyber", "priority": 10, "max_items": 25},
+    {"name": "Infosecurity Mag", "url": "https://www.infosecurity-magazine.com/rss/news/", "category": "cyber", "priority": 9, "max_items": 20},
     {"name": "SANS ISC", "url": "https://isc.sans.edu/rssfeed_full.xml", "category": "cyber", "priority": 9, "max_items": 15},
     {"name": "Krebs on Security", "url": "https://krebsonsecurity.com/feed/", "category": "cyber", "priority": 9, "max_items": 10},
     {"name": "SecurityWeek", "url": "https://www.securityweek.com/feed/", "category": "cyber", "priority": 8, "max_items": 20},
@@ -48,7 +58,7 @@ FEEDS = [
     {"name": "Google Security", "url": "https://blog.google/technology/safety-security/rss/", "category": "cyber", "priority": 8, "max_items": 12},
     {"name": "Microsoft Security", "url": "https://www.microsoft.com/en-us/security/blog/feed/", "category": "cyber", "priority": 8, "max_items": 12},
 
-    # 🪟 Windows OS & Windows 11 Patching
+    # 🪟 Windows OS & Patching (vključno z Windows 11)
     {"name": "AskWoody", "url": "https://www.askwoody.com/feed/", "category": "windows", "priority": 10, "max_items": 15},
     {"name": "Windows Latest", "url": "https://www.windowslatest.com/feed/", "category": "windows", "priority": 9, "max_items": 20},
     {"name": "Neowin MS", "url": "https://www.neowin.net/news/rss/microsoft/", "category": "windows", "priority": 8, "max_items": 20},
@@ -124,7 +134,8 @@ CRITICAL_KEYWORDS = [
     ("rce", 35), ("remote code execution", 35), ("critical", 25), ("kritičn", 35),
     ("emergency", 35), ("out-of-band", 35), ("patch tuesday", 30), ("ransomware", 25),
     ("authentication bypass", 35), ("security bypass", 30), ("privilege escalation", 20),
-    ("ms-defcon", 35), ("bsod", 25), ("boot failure", 30), ("data breach", 20),
+    ("ms-defcon", 35), ("bsod", 25), ("boot failure", 30), ("data breach", 24),
+    ("dark web", 20), ("infostealer", 25), ("stealer log", 25), ("leaked", 18),
     ("backdoor", 30), ("botnet", 20), ("botched", 25), ("warning", 20), ("opozoril", 30),
     ("outage", 25), ("service degradation", 20), ("known issue", 22), ("breaks ", 20)
 ]
@@ -170,20 +181,11 @@ def normalize_title(title: str) -> str:
 
 
 def assign_extra_categories(art: dict):
-    title_low = art["title"].lower()
     text = f"{art['title']} {art['summary']}".lower()
     cats = {art["category"]}
 
-    # Windows 11 (popravki, novosti, bugi, znane težave)
-    win11_markers = ["windows 11", "win11", "24h2", "25h2", "26h1", "copilot+ pc"]
-    if any(k in text for k in win11_markers) or ("patch tuesday" in text and "windows" in text):
-        cats.add("win11")
-        cats.add("windows")
-        if any(k in title_low for k in ["windows 11", "win11", "24h2", "25h2", "26h1"]) and art["category"] in ("windows", "software"):
-            art["category"] = "win11"
-
-    # Windows splošno
-    if any(k in text for k in ["windows 10", "windows server", "patch tuesday", "winre", "bitlocker"]):
+    # Windows (vključno z Windows 11, popravki in bugi)
+    if any(k in text for k in ["windows 11", "win11", "windows 10", "windows server", "24h2", "25h2", "26h1", "patch tuesday", "winre", "bitlocker", "kb50"]):
         cats.add("windows")
 
     # Android
@@ -193,6 +195,10 @@ def assign_extra_categories(art: dict):
     # Microsoft 365
     if any(k in text for k in ["microsoft 365", "office 365", "m365", "entra id", "exchange online", "microsoft teams", "sharepoint", "intune", "purview", "copilot", "onedrive"]):
         cats.add("m365")
+
+    # Dark Web & Uhajanja podatkov
+    if any(k in text for k in ["dark web", "darkweb", "data breach", "leak site", "leaked", "ransomware", "infostealer", "stealer log", "extortion", "hacker forum", "cybercrime", "stolen data", "uhajanje"]):
+        cats.add("darkweb")
 
     art["categories"] = cats
 
@@ -243,6 +249,83 @@ def fetch_cisa_kev(cutoff_dt: datetime) -> tuple[list[dict], bool]:
             articles.append(art)
     except Exception as e:
         print(f"[OPOZORILO] Napaka pri CISA KEV: {e}")
+    return articles, ok
+
+
+def fetch_ransomware_live(cutoff_dt: datetime) -> tuple[list[dict], bool]:
+    url = "https://api.ransomware.live/v2/recentvictims"
+    articles = []
+    ok = False
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=20)
+        resp.raise_for_status()
+        data = resp.json()
+        ok = True
+        if not isinstance(data, list):
+            return [], False
+
+        candidates = []
+        for v in data:
+            victim = (v.get("victim") or v.get("post_title") or "").strip()
+            group = (v.get("group") or v.get("group_name") or "neznana").strip()
+            date_raw = (v.get("discovered") or v.get("attackdate") or "").strip()
+            if not victim or len(date_raw) < 10:
+                continue
+            try:
+                dt = datetime.strptime(date_raw[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            except ValueError:
+                continue
+            if dt < cutoff_dt:
+                continue
+
+            country = (v.get("country") or "").upper()
+            website = (v.get("website") or "").strip()
+            infostealer = v.get("infostealer") or {}
+            press = v.get("press") or []
+
+            relevance = 0
+            if country == "SI":
+                relevance += 100
+            elif country in EU_PRIORITY_COUNTRIES:
+                relevance += 40
+            if infostealer:
+                relevance += 20
+            if press:
+                relevance += 15
+
+            c_label = f" [{country}]" if country else ""
+            title = f"[Dark Web Leak] Skupina {group} objavila žrtev: {victim}{c_label}"
+            parts = [f"Izsiljevalska skupina '{group}' je na svoji dark web strani objavila zahtevek za {victim}."]
+            if website:
+                parts.append(f"Domena: {website}.")
+            if infostealer:
+                parts.append("Najdena povezava s krajo gesel (infostealer).")
+            summary = clean_html(" ".join(parts))
+
+            link = v.get("permalink") or "https://www.ransomware.live/"
+            base_score = 45 + (30 if country == "SI" else (15 if country in EU_PRIORITY_COUNTRIES else 0))
+
+            candidates.append((relevance, dt, {
+                "title": title,
+                "link": link,
+                "summary": summary,
+                "published": dt,
+                "source": "Ransomware.live",
+                "category": "darkweb",
+                "categories": {"darkweb"},
+                "priority": 7,
+                "tags": [country] if country else [],
+                "also_reported": [],
+                "score": base_score,
+            }))
+
+        candidates.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        for _, _, art in candidates[:12]:
+            assign_extra_categories(art)
+            articles.append(art)
+
+    except Exception as e:
+        print(f"[OPOZORILO] Napaka pri Ransomware.live: {e}")
     return articles, ok
 
 
@@ -391,8 +474,9 @@ def format_time_ago(dt: datetime, now_utc: datetime) -> str:
 def build_sources_html(source_stats: list[dict]) -> str:
     cat_names = {
         "critical": "🔴 Kritična varnost & Opozorila",
+        "darkweb": "🕳️ Dark Web & Uhajanja podatkov",
         "cyber": "🛡️ Cyber Security & Analize",
-        "windows": "🪟 Windows & Patching (vklj. Windows 11)",
+        "windows": "🪟 Windows & Patching",
         "m365": "☁️ Microsoft 365 & Office",
         "android": "📱 Android & Mobilna varnost",
         "software": "📦 Programi & Posodobitve",
@@ -441,7 +525,7 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
 
         cat_labels = {
             "critical": ("🔴 Varnostno opozorilo", "cat-critical"),
-            "win11": ("🪟 Windows 11", "cat-win11"),
+            "darkweb": ("🕳️ Dark Web & Leaks", "cat-darkweb"),
             "windows": ("🪟 Windows & Patching", "cat-windows"),
             "m365": ("☁️ Microsoft 365", "cat-m365"),
             "android": ("📱 Android", "cat-android"),
@@ -711,8 +795,8 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       font-size: 0.74rem;
     }
     .cat-critical { background: rgba(239,68,68,0.16); color: #f87171; }
-    .cat-win11 { background: rgba(56,189,248,0.18); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); }
-    .cat-windows { background: rgba(14,165,233,0.14); color: #60a5fa; }
+    .cat-darkweb { background: rgba(244,63,94,0.18); color: #fb7185; border: 1px solid rgba(244,63,94,0.3); }
+    .cat-windows { background: rgba(14,165,233,0.16); color: #38bdf8; }
     .cat-m365 { background: rgba(99,102,241,0.18); color: #818cf8; }
     .cat-android { background: rgba(34,197,94,0.16); color: #4ade80; }
     .cat-software { background: rgba(20,184,166,0.16); color: #2dd4bf; }
@@ -791,7 +875,7 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      max-width: 780px;
+      max-width: 800px;
       width: 100%;
       max-height: 82vh;
       display: flex;
@@ -878,15 +962,15 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       <div class="tabs">
         <button class="tab-btn active" onclick="setCategory('all', this)">Vse</button>
         <button class="tab-btn" onclick="setCategory('critical', this)">🔴 Kritično</button>
-        <button class="tab-btn" onclick="setCategory('win11', this)">🪟 Windows 11</button>
         <button class="tab-btn" onclick="setCategory('windows', this)">🪟 Windows</button>
         <button class="tab-btn" onclick="setCategory('m365', this)">☁️ M365</button>
         <button class="tab-btn" onclick="setCategory('android', this)">📱 Android</button>
+        <button class="tab-btn" onclick="setCategory('darkweb', this)">🕳️ Dark Web &amp; Leaks</button>
         <button class="tab-btn" onclick="setCategory('cyber', this)">🛡️ Cyber</button>
         <button class="tab-btn" onclick="setCategory('software', this)">📦 Programi</button>
       </div>
       <div class="right-controls">
-        <input type="search" id="searchInput" placeholder="Išči (npr. Windows 11, bug, CVE)..." oninput="applyFilters()">
+        <input type="search" id="searchInput" placeholder="Išči (npr. Windows, leak, CVE)..." oninput="applyFilters()">
         <select id="daysSelect" onchange="applyFilters()" title="Časovno obdobje">
           <option value="7">Zadnjih 7 dni</option>
           <option value="3">Zadnje 3 dni</option>
@@ -1040,6 +1124,11 @@ def main():
     kev_items, kev_ok = fetch_cisa_kev(cutoff_dt)
     all_articles.extend(kev_items)
     source_stats.append({"name": "CISA KEV", "category": "critical", "count": len(kev_items), "ok": kev_ok})
+
+    print("Pridobivam Ransomware.live...")
+    rl_items, rl_ok = fetch_ransomware_live(cutoff_dt)
+    all_articles.extend(rl_items)
+    source_stats.append({"name": "Ransomware.live", "category": "darkweb", "count": len(rl_items), "ok": rl_ok})
 
     for cfg in FEEDS:
         print(f"Pridobivam {cfg['name']}...")
