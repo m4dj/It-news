@@ -504,4 +504,566 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       --accent: #3b82f6;
       --urgent: #ef4444;
       --imp: #f59e0b;
-      --title-grad: l
+      --title-grad: linear-gradient(95deg, #e2e8f0 0%, #38bdf8 28%, #ffffff 50%, #4ade80 72%, #e2e8f0 100%);
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-hover: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --title-grad: linear-gradient(95deg, #0f172a 0%, #0284c7 30%, #22c55e 50%, #1d4ed8 72%, #0f172a 100%);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .shield-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+    .shield-ring {
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      border: 2px solid rgba(34, 197, 94, 0.55);
+      animation: radarRipple 2.8s ease-out infinite;
+      pointer-events: none;
+    }
+    .shield-svg {
+      width: 32px;
+      height: 32px;
+      color: #22c55e;
+      filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.55));
+      animation: shieldPulse 2.8s ease-in-out infinite;
+    }
+    @keyframes shieldPulse {
+      0%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 6px rgba(34, 197, 94, 0.45));
+      }
+      50% {
+        transform: scale(1.07);
+        filter: drop-shadow(0 0 14px rgba(74, 222, 128, 0.9));
+      }
+    }
+    @keyframes radarRipple {
+      0% { transform: scale(0.85); opacity: 0.85; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    h1.radar-title {
+      margin: 0;
+      font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 1.72rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      background: var(--title-grad);
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: titleShimmer 6s linear infinite;
+    }
+    @keyframes titleShimmer {
+      0% { background-position: 200% center; }
+      100% { background-position: -40% center; }
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 2px;
+    }
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: 0.15s;
+    }
+    .tab-btn:hover, .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .right-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input[type="search"], select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    input[type="search"] { width: 210px; }
+    .icon-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      transition: border-color 0.15s;
+    }
+    .icon-btn:hover {
+      border-color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.12s, border-color 0.12s, opacity 0.2s;
+    }
+    .card:hover {
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+    .card.is-read {
+      opacity: 0.48;
+    }
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .cat-pill {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.74rem;
+    }
+    .cat-critical { background: rgba(239,68,68,0.16); color: #f87171; }
+    .cat-win11 { background: rgba(56,189,248,0.18); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); }
+    .cat-windows { background: rgba(14,165,233,0.14); color: #60a5fa; }
+    .cat-m365 { background: rgba(99,102,241,0.18); color: #818cf8; }
+    .cat-android { background: rgba(34,197,94,0.16); color: #4ade80; }
+    .cat-software { background: rgba(20,184,166,0.16); color: #2dd4bf; }
+    .cat-cyber { background: rgba(168,85,247,0.16); color: #c084fc; }
+    .source { font-weight: 600; color: var(--text); }
+    .badge {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.72rem;
+      margin-left: auto;
+    }
+    .badge-urgent { background: var(--urgent); color: #fff; }
+    .badge-imp { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 1.03rem;
+      line-height: 1.35;
+    }
+    .card-title a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .card-title a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+    .card-summary {
+      margin: 0 0 12px;
+      font-size: 0.87rem;
+      color: var(--muted);
+      flex-grow: 1;
+    }
+    .card-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag {
+      background: rgba(59,130,246,0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59,130,246,0.3);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.73rem;
+      font-family: monospace;
+    }
+    .also {
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+    .also span {
+      color: var(--text);
+      font-weight: 500;
+    }
+    .hidden { display: none !important; }
+
+    /* Modal za vire */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 { margin: 0; font-size: 1.05rem; }
+    .modal-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .src-group h4 {
+      margin: 0 0 8px;
+      font-size: 0.86rem;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+    .src-group ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 0.82rem;
+    }
+    .src-group li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3px 0;
+      color: var(--muted);
+    }
+    .src-name { color: var(--text); }
+    .src-count { font-size: 0.78rem; white-space: nowrap; }
+
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+      input[type="search"] { width: 100%; }
+      h1.radar-title { font-size: 1.42rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="shield-wrap" aria-hidden="true">
+          <span class="shield-ring"></span>
+          <svg class="shield-svg" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2zm-1.05 13.54l-3.3-3.3 1.41-1.41 1.89 1.88 4.44-4.44 1.41 1.42-5.85 5.85z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="radar-title">IT &amp; Security Radar</h1>
+          <div class="subtitle">Zadnja osvežitev: <strong>__NOW_LOCAL__</strong></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat-box">👁️ Prikazano: <strong id="visibleCount">__TOTAL_COUNT__</strong> / __TOTAL_COUNT__</div>
+        <div class="stat-box">🔥 Nujno: <strong>__URGENT_COUNT__</strong></div>
+        <div class="stat-box">🚨 CISA KEV: <strong>__KEV_COUNT__</strong></div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="setCategory('all', this)">Vse</button>
+        <button class="tab-btn" onclick="setCategory('critical', this)">🔴 Kritično</button>
+        <button class="tab-btn" onclick="setCategory('win11', this)">🪟 Windows 11</button>
+        <button class="tab-btn" onclick="setCategory('windows', this)">🪟 Windows</button>
+        <button class="tab-btn" onclick="setCategory('m365', this)">☁️ M365</button>
+        <button class="tab-btn" onclick="setCategory('android', this)">📱 Android</button>
+        <button class="tab-btn" onclick="setCategory('cyber', this)">🛡️ Cyber</button>
+        <button class="tab-btn" onclick="setCategory('software', this)">📦 Programi</button>
+      </div>
+      <div class="right-controls">
+        <input type="search" id="searchInput" placeholder="Išči (npr. Windows 11, bug, CVE)..." oninput="applyFilters()">
+        <select id="daysSelect" onchange="applyFilters()" title="Časovno obdobje">
+          <option value="7">Zadnjih 7 dni</option>
+          <option value="3">Zadnje 3 dni</option>
+          <option value="1">Zadnjih 24 ur</option>
+        </select>
+        <select id="sortSelect" onchange="sortCards()" title="Razvrščanje">
+          <option value="score">Po pomembnosti</option>
+          <option value="date">Najnovejše najprej</option>
+        </select>
+        <button class="icon-btn" id="hideReadBtn" onclick="toggleHideRead()">Skrij prebrane</button>
+        <button class="icon-btn" onclick="openSourcesModal()" title="Prikaži aktivne vire">📡 Viri (__SOURCE_COUNT__)</button>
+        <button class="icon-btn" onclick="toggleTheme()" title="Preklopi temo">🌓</button>
+      </div>
+    </div>
+
+    <main class="grid" id="newsGrid">
+      __CARDS_HTML__
+    </main>
+  </div>
+
+  <!-- Nevsiljivo okno s seznamom aktivnih virov -->
+  <div id="sourcesModal" class="modal-backdrop hidden" onclick="if(event.target === this) closeSourcesModal()">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-label="Aktivni viri novic">
+      <div class="modal-header">
+        <h3>📡 Aktivni viri (__SOURCE_COUNT__)</h3>
+        <button class="modal-close" onclick="closeSourcesModal()">✕ Zapri</button>
+      </div>
+      <div class="modal-body">
+        __SOURCES_HTML__
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentCategory = 'all';
+    let hideRead = false;
+    const READ_KEY = 'cyber_radar_read_urls';
+    let readUrls = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
+
+    const grid = document.getElementById('newsGrid');
+    const allCards = Array.from(grid.querySelectorAll('.card'));
+    allCards.forEach((c, idx) => {
+      c.dataset.origOrder = idx;
+      if (readUrls.has(c.dataset.url)) c.classList.add('is-read');
+    });
+
+    if (localStorage.getItem('cyber_radar_theme') === 'light') {
+      document.body.classList.add('light');
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light');
+      localStorage.setItem('cyber_radar_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    }
+
+    function openSourcesModal() {
+      document.getElementById('sourcesModal').classList.remove('hidden');
+    }
+
+    function closeSourcesModal() {
+      document.getElementById('sourcesModal').classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSourcesModal();
+    });
+
+    function markRead(linkEl) {
+      const card = linkEl.closest('.card');
+      const url = card.dataset.url;
+      readUrls.add(url);
+      const arr = Array.from(readUrls).slice(-500);
+      localStorage.setItem(READ_KEY, JSON.stringify(arr));
+      card.classList.add('is-read');
+      if (hideRead) applyFilters();
+    }
+
+    function toggleHideRead() {
+      hideRead = !hideRead;
+      const btn = document.getElementById('hideReadBtn');
+      btn.textContent = hideRead ? 'Prikaži prebrane' : 'Skrij prebrane';
+      applyFilters();
+    }
+
+    function setCategory(cat, btn) {
+      currentCategory = cat;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const maxDays = Number(document.getElementById('daysSelect').value);
+      const nowSec = Math.floor(Date.now() / 1000);
+      const maxAgeSec = maxDays * 86400;
+
+      let visible = 0;
+      allCards.forEach(card => {
+        const cats = (card.dataset.categories || '').split(' ');
+        const matchCat = currentCategory === 'all' || cats.includes(currentCategory);
+        const matchText = !q || card.innerText.toLowerCase().includes(q);
+        const matchRead = !hideRead || !card.classList.contains('is-read');
+        const matchDays = (nowSec - Number(card.dataset.ts)) <= maxAgeSec;
+
+        const show = matchCat && matchText && matchRead && matchDays;
+        card.classList.toggle('hidden', !show);
+        if (show) visible++;
+      });
+      document.getElementById('visibleCount').textContent = visible;
+    }
+
+    function sortCards() {
+      const mode = document.getElementById('sortSelect').value;
+      const sorted = [...allCards].sort((a, b) => {
+        if (mode === 'score') {
+          return Number(b.dataset.score) - Number(a.dataset.score);
+        }
+        return Number(a.dataset.origOrder) - Number(b.dataset.origOrder);
+      });
+      sorted.forEach(c => grid.appendChild(c));
+    }
+
+    sortCards();
+    applyFilters();
+  </script>
+</body>
+</html>
+"""
+
+    return (
+        template
+        .replace("__NOW_LOCAL__", now_local)
+        .replace("__TOTAL_COUNT__", str(total_count))
+        .replace("__URGENT_COUNT__", str(urgent_count))
+        .replace("__KEV_COUNT__", str(kev_count))
+        .replace("__SOURCE_COUNT__", str(source_count))
+        .replace("__CARDS_HTML__", cards_joined)
+        .replace("__SOURCES_HTML__", sources_modal_body)
+    )
+
+
+def main():
+    now_utc = datetime.now(timezone.utc)
+    cutoff_dt = now_utc - timedelta(days=DAYS_BACK)
+
+    all_articles = []
+    source_stats = []
+
+    print("Pridobivam CISA KEV...")
+    kev_items, kev_ok = fetch_cisa_kev(cutoff_dt)
+    all_articles.extend(kev_items)
+    source_stats.append({"name": "CISA KEV", "category": "critical", "count": len(kev_items), "ok": kev_ok})
+
+    for cfg in FEEDS:
+        print(f"Pridobivam {cfg['name']}...")
+        items, ok = fetch_rss_feed(cfg, cutoff_dt)
+        all_articles.extend(items)
+        source_stats.append({"name": cfg["name"], "category": cfg["category"], "count": len(items), "ok": ok})
+
+    print(f"Skupaj najdenih surovih novic (zadnjih {DAYS_BACK} dni): {len(all_articles)}")
+
+    for art in all_articles:
+        art["score"] = score_article(art, now_utc)
+
+    unique_articles = deduplicate(all_articles)
+    unique_articles.sort(key=lambda x: x["published"], reverse=True)
+
+    print(f"Po odstranitvi dvojnikov: {len(unique_articles)} novic")
+
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    html_content = build_html(unique_articles, source_stats, now_utc)
+    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
+        f.write(html_content)
+
+    print(f"Ustvarjeno: {OUTPUT_FILE}")
+
+
+if __name__ == "__main__":
+    main()
