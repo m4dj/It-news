@@ -24,7 +24,7 @@ COMMON_DEAL_EXCLUDE = [
     "promo code", "cheapest", "best cases", "hands-on review"
 ]
 
-# Seznam vseh virov (kategorije: critical, windows, m365, android, cyber, software)
+# Seznam vseh virov (kategorije: critical, win11, windows, m365, android, cyber, software)
 FEEDS = [
     # 🔴 Kritična opozorila & uradni viri
     {"name": "SI-CERT", "url": "https://www.cert.si/feed/", "category": "critical", "priority": 10, "max_items": 15},
@@ -48,7 +48,7 @@ FEEDS = [
     {"name": "Google Security", "url": "https://blog.google/technology/safety-security/rss/", "category": "cyber", "priority": 8, "max_items": 12},
     {"name": "Microsoft Security", "url": "https://www.microsoft.com/en-us/security/blog/feed/", "category": "cyber", "priority": 8, "max_items": 12},
 
-    # 🪟 Windows OS & Patching
+    # 🪟 Windows OS & Windows 11 Patching
     {"name": "AskWoody", "url": "https://www.askwoody.com/feed/", "category": "windows", "priority": 10, "max_items": 15},
     {"name": "Windows Latest", "url": "https://www.windowslatest.com/feed/", "category": "windows", "priority": 9, "max_items": 20},
     {"name": "Neowin MS", "url": "https://www.neowin.net/news/rss/microsoft/", "category": "windows", "priority": 8, "max_items": 20},
@@ -84,7 +84,7 @@ FEEDS = [
     {"name": "Petri IT", "url": "https://petri.com/feed/", "category": "m365", "priority": 8, "max_items": 15},
     {"name": "M365 Blog", "url": "https://www.microsoft.com/en-us/microsoft-365/blog/feed/", "category": "m365", "priority": 7, "max_items": 12},
 
-    # 📱 Android & Mobilna varnost (filtrirano na posodobitve/varnost/OS)
+    # 📱 Android & Mobilna varnost
     {
         "name": "9to5Google Android",
         "url": "https://9to5google.com/guides/android/feed/",
@@ -126,11 +126,12 @@ CRITICAL_KEYWORDS = [
     ("authentication bypass", 35), ("security bypass", 30), ("privilege escalation", 20),
     ("ms-defcon", 35), ("bsod", 25), ("boot failure", 30), ("data breach", 20),
     ("backdoor", 30), ("botnet", 20), ("botched", 25), ("warning", 20), ("opozoril", 30),
-    ("outage", 25), ("service degradation", 20)
+    ("outage", 25), ("service degradation", 20), ("known issue", 22), ("breaks ", 20)
 ]
 
 PRODUCT_KEYWORDS = [
-    ("windows 11", 15), ("windows 10", 12), ("windows server", 18), ("defender", 15),
+    ("windows 11", 18), ("24h2", 14), ("25h2", 14), ("26h1", 14), ("kb50", 14),
+    ("windows 10", 12), ("windows server", 18), ("defender", 15),
     ("microsoft 365", 16), ("office 365", 16), ("entra", 16), ("exchange", 20),
     ("teams", 12), ("intune", 15), ("sharepoint", 18), ("outlook", 14), ("onedrive", 12),
     ("android", 14), ("play protect", 18), ("play store", 14), ("one ui", 12), ("pixel", 10),
@@ -169,31 +170,42 @@ def normalize_title(title: str) -> str:
 
 
 def assign_extra_categories(art: dict):
+    title_low = art["title"].lower()
     text = f"{art['title']} {art['summary']}".lower()
     cats = {art["category"]}
 
-    # Križno označevanje za Android
+    # Windows 11 (popravki, novosti, bugi, znane težave)
+    win11_markers = ["windows 11", "win11", "24h2", "25h2", "26h1", "copilot+ pc"]
+    if any(k in text for k in win11_markers) or ("patch tuesday" in text and "windows" in text):
+        cats.add("win11")
+        cats.add("windows")
+        if any(k in title_low for k in ["windows 11", "win11", "24h2", "25h2", "26h1"]) and art["category"] in ("windows", "software"):
+            art["category"] = "win11"
+
+    # Windows splošno
+    if any(k in text for k in ["windows 10", "windows server", "patch tuesday", "winre", "bitlocker"]):
+        cats.add("windows")
+
+    # Android
     if any(k in text for k in ["android", "play store", "play protect", "one ui", "google pixel", "apk malware"]):
         cats.add("android")
 
-    # Križno označevanje za Microsoft 365
+    # Microsoft 365
     if any(k in text for k in ["microsoft 365", "office 365", "m365", "entra id", "exchange online", "microsoft teams", "sharepoint", "intune", "purview", "copilot", "onedrive"]):
         cats.add("m365")
-
-    # Križno označevanje za Windows
-    if any(k in text for k in ["windows 11", "windows 10", "windows server", "patch tuesday", "winre", "bitlocker"]):
-        cats.add("windows")
 
     art["categories"] = cats
 
 
-def fetch_cisa_kev(cutoff_dt: datetime) -> list[dict]:
+def fetch_cisa_kev(cutoff_dt: datetime) -> tuple[list[dict], bool]:
     url = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
     articles = []
+    ok = False
     try:
         resp = requests.get(url, headers=HEADERS, timeout=20)
         resp.raise_for_status()
         data = resp.json()
+        ok = True
         for v in data.get("vulnerabilities", []):
             date_str = v.get("dateAdded", "")
             if not date_str:
@@ -231,15 +243,17 @@ def fetch_cisa_kev(cutoff_dt: datetime) -> list[dict]:
             articles.append(art)
     except Exception as e:
         print(f"[OPOZORILO] Napaka pri CISA KEV: {e}")
-    return articles
+    return articles, ok
 
 
-def fetch_rss_feed(cfg: dict, cutoff_dt: datetime) -> list[dict]:
+def fetch_rss_feed(cfg: dict, cutoff_dt: datetime) -> tuple[list[dict], bool]:
     articles = []
+    ok = False
     try:
         resp = requests.get(cfg["url"], headers=HEADERS, timeout=18)
         resp.raise_for_status()
         parsed = feedparser.parse(resp.content)
+        ok = True
 
         count = 0
         for entry in parsed.entries:
@@ -262,12 +276,10 @@ def fetch_rss_feed(cfg: dict, cutoff_dt: datetime) -> list[dict]:
             summary = clean_html(raw_summary)
             full_text = f"{title} {summary}".lower()
 
-            # Izloči reklame/popuste
             exclude_kws = cfg.get("exclude_keywords")
             if exclude_kws and any(kw in full_text for kw in exclude_kws):
                 continue
 
-            # Obdrži le relevantne novice, če je nastavljen include filter
             include_kws = cfg.get("include_keywords")
             if include_kws and not any(kw in full_text for kw in include_kws):
                 continue
@@ -291,7 +303,7 @@ def fetch_rss_feed(cfg: dict, cutoff_dt: datetime) -> list[dict]:
             count += 1
     except Exception as e:
         print(f"[OPOZORILO] Napaka pri viru {cfg['name']}: {e}")
-    return articles
+    return articles, ok
 
 
 def score_article(art: dict, now_utc: datetime) -> int:
@@ -376,17 +388,50 @@ def format_time_ago(dt: datetime, now_utc: datetime) -> str:
     return "pred 1 dnevom" if days == 1 else f"pred {days} dnevi"
 
 
-def build_html(articles: list[dict], now_utc: datetime) -> str:
+def build_sources_html(source_stats: list[dict]) -> str:
+    cat_names = {
+        "critical": "🔴 Kritična varnost & Opozorila",
+        "cyber": "🛡️ Cyber Security & Analize",
+        "windows": "🪟 Windows & Patching (vklj. Windows 11)",
+        "m365": "☁️ Microsoft 365 & Office",
+        "android": "📱 Android & Mobilna varnost",
+        "software": "📦 Programi & Posodobitve",
+    }
+    groups = {}
+    for s in source_stats:
+        groups.setdefault(s["category"], []).append(s)
+
+    blocks = []
+    for cat_key, cat_title in cat_names.items():
+        items = groups.get(cat_key, [])
+        if not items:
+            continue
+        rows = []
+        for s in items:
+            dot = "🟢" if s["ok"] else "🔴"
+            rows.append(
+                f'<li><span class="src-name">{dot} {html.escape(s["name"])}</span>'
+                f'<span class="src-count">{s["count"]} novic</span></li>'
+            )
+        blocks.append(f'<div class="src-group"><h4>{cat_title}</h4><ul>{"".join(rows)}</ul></div>')
+    return "\n".join(blocks)
+
+
+def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime) -> str:
     now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%Y ob %H:%M")
     total_count = len(articles)
     urgent_count = sum(1 for a in articles if a["score"] >= 75)
     kev_count = sum(1 for a in articles if a["source"] == "CISA KEV")
+    source_count = len(source_stats)
+    sources_modal_body = build_sources_html(source_stats)
 
     cards_html = []
     for art in articles:
         cat = art["category"]
         cats_str = " ".join(sorted(art["categories"]))
         score = art["score"]
+        ts = int(art["published"].timestamp())
+
         if score >= 90:
             badge_html = '<span class="badge badge-urgent">🔥 NUJNO</span>'
         elif score >= 60:
@@ -396,6 +441,7 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
 
         cat_labels = {
             "critical": ("🔴 Varnostno opozorilo", "cat-critical"),
+            "win11": ("🪟 Windows 11", "cat-win11"),
             "windows": ("🪟 Windows & Patching", "cat-windows"),
             "m365": ("☁️ Microsoft 365", "cat-m365"),
             "android": ("📱 Android", "cat-android"),
@@ -418,7 +464,7 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
         source_esc = html.escape(art["source"])
 
         cards_html.append(f"""
-        <article class="card" data-categories="{cats_str}" data-score="{score}" data-url="{link_esc}">
+        <article class="card" data-categories="{cats_str}" data-score="{score}" data-ts="{ts}" data-url="{link_esc}">
           <div class="card-meta">
             <span class="cat-pill {cat_cls}">{cat_text}</span>
             <span class="source">{source_esc}</span>
@@ -438,14 +484,17 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
 
     cards_joined = "\n".join(cards_html)
 
-    return f"""<!DOCTYPE html>
+    template = """<!DOCTYPE html>
 <html lang="sl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IT & Security Radar — Zadnjih 7 dni</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <style>
-    :root {{
+    :root {
       --bg: #0b0f17;
       --surface: #131a26;
       --surface-hover: #1a2333;
@@ -455,369 +504,4 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
       --accent: #3b82f6;
       --urgent: #ef4444;
       --imp: #f59e0b;
-    }}
-    body.light {{
-      --bg: #f1f5f9;
-      --surface: #ffffff;
-      --surface-hover: #f8fafc;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --muted: #475569;
-    }}
-    * {{ box-sizing: border-box; }}
-    body {{
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }}
-    .container {{
-      max-width: 1160px;
-      margin: 0 auto;
-      padding: 20px 16px 60px;
-    }}
-    header {{
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 18px;
-    }}
-    h1 {{
-      margin: 0;
-      font-size: 1.55rem;
-      letter-spacing: -0.02em;
-    }}
-    .subtitle {{
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin-top: 4px;
-    }}
-    .stats {{
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }}
-    .stat-box {{
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-    }}
-    .controls {{
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 20px;
-    }}
-    .tabs {{
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }}
-    .tab-btn {{
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 13px;
-      border-radius: 999px;
-      cursor: pointer;
-      font-size: 0.86rem;
-      font-weight: 500;
-      transition: 0.15s;
-    }}
-    .tab-btn:hover, .tab-btn.active {{
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }}
-    .right-controls {{
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }}
-    input[type="search"], select {{
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      outline: none;
-    }}
-    input[type="search"] {{ width: 220px; }}
-    .icon-btn {{
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.85rem;
-    }}
-    .grid {{
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-      gap: 14px;
-    }}
-    .card {{
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.12s, border-color 0.12s, opacity 0.2s;
-    }}
-    .card:hover {{
-      border-color: var(--accent);
-      background: var(--surface-hover);
-    }}
-    .card.is-read {{
-      opacity: 0.48;
-    }}
-    .card-meta {{
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }}
-    .cat-pill {{
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 0.74rem;
-    }}
-    .cat-critical {{ background: rgba(239,68,68,0.16); color: #f87171; }}
-    .cat-windows {{ background: rgba(14,165,233,0.16); color: #38bdf8; }}
-    .cat-m365 {{ background: rgba(99,102,241,0.18); color: #818cf8; }}
-    .cat-android {{ background: rgba(34,197,94,0.16); color: #4ade80; }}
-    .cat-software {{ background: rgba(20,184,166,0.16); color: #2dd4bf; }}
-    .cat-cyber {{ background: rgba(168,85,247,0.16); color: #c084fc; }}
-    .source {{ font-weight: 600; color: var(--text); }}
-    .badge {{
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-weight: 700;
-      font-size: 0.72rem;
-      margin-left: auto;
-    }}
-    .badge-urgent {{ background: var(--urgent); color: #fff; }}
-    .badge-imp {{ background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }}
-    .card-title {{
-      margin: 0 0 8px;
-      font-size: 1.03rem;
-      line-height: 1.35;
-    }}
-    .card-title a {{
-      color: var(--text);
-      text-decoration: none;
-    }}
-    .card-title a:hover {{
-      color: var(--accent);
-      text-decoration: underline;
-    }}
-    .card-summary {{
-      margin: 0 0 12px;
-      font-size: 0.87rem;
-      color: var(--muted);
-      flex-grow: 1;
-    }}
-    .card-footer {{
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }}
-    .tags {{
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }}
-    .tag {{
-      background: rgba(59,130,246,0.15);
-      color: #60a5fa;
-      border: 1px solid rgba(59,130,246,0.3);
-      padding: 1px 6px;
-      border-radius: 4px;
-      font-size: 0.73rem;
-      font-family: monospace;
-    }}
-    .also {{
-      font-size: 0.77rem;
-      color: var(--muted);
-    }}
-    .also span {{
-      color: var(--text);
-      font-weight: 500;
-    }}
-    .hidden {{ display: none !important; }}
-    @media (max-width: 600px) {{
-      .grid {{ grid-template-columns: 1fr; }}
-      input[type="search"] {{ width: 100%; }}
-    }}
-  </style>
-</head>
-<body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>🛡️ IT & Security Radar</h1>
-        <div class="subtitle">Pregled zadnjih 7 dni • Zadnja osvežitev: <strong>{now_local}</strong></div>
-      </div>
-      <div class="stats">
-        <div class="stat-box">👁️ Prikazano: <strong id="visibleCount">{total_count}</strong> / {total_count}</div>
-        <div class="stat-box">🔥 Nujno: <strong>{urgent_count}</strong></div>
-        <div class="stat-box">🚨 CISA KEV (7 dni): <strong>{kev_count}</strong></div>
-      </div>
-    </header>
-
-    <div class="controls">
-      <div class="tabs">
-        <button class="tab-btn active" onclick="setCategory('all', this)">Vse</button>
-        <button class="tab-btn" onclick="setCategory('critical', this)">🔴 Kritično</button>
-        <button class="tab-btn" onclick="setCategory('windows', this)">🪟 Windows</button>
-        <button class="tab-btn" onclick="setCategory('m365', this)">☁️ Microsoft 365</button>
-        <button class="tab-btn" onclick="setCategory('android', this)">📱 Android</button>
-        <button class="tab-btn" onclick="setCategory('cyber', this)">🛡️ Cyber</button>
-        <button class="tab-btn" onclick="setCategory('software', this)">📦 Programi</button>
-      </div>
-      <div class="right-controls">
-        <input type="search" id="searchInput" placeholder="Išči (npr. Windows, M365, Android, CVE)..." oninput="applyFilters()">
-        <select id="sortSelect" onchange="sortCards()">
-          <option value="score">Po pomembnosti</option>
-          <option value="date">Najnovejše najprej</option>
-        </select>
-        <button class="icon-btn" id="hideReadBtn" onclick="toggleHideRead()">Skrij prebrane</button>
-        <button class="icon-btn" onclick="toggleTheme()">🌓 Tema</button>
-      </div>
-    </div>
-
-    <main class="grid" id="newsGrid">
-      {cards_joined}
-    </main>
-  </div>
-
-  <script>
-    let currentCategory = 'all';
-    let hideRead = false;
-    const READ_KEY = 'cyber_radar_read_urls';
-    let readUrls = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
-
-    const grid = document.getElementById('newsGrid');
-    const allCards = Array.from(grid.querySelectorAll('.card'));
-    allCards.forEach((c, idx) => {{
-      c.dataset.origOrder = idx;
-      if (readUrls.has(c.dataset.url)) c.classList.add('is-read');
-    }});
-
-    if (localStorage.getItem('cyber_radar_theme') === 'light') {{
-      document.body.classList.add('light');
-    }}
-
-    function toggleTheme() {{
-      document.body.classList.toggle('light');
-      localStorage.setItem('cyber_radar_theme', document.body.classList.contains('light') ? 'light' : 'dark');
-    }}
-
-    function markRead(linkEl) {{
-      const card = linkEl.closest('.card');
-      const url = card.dataset.url;
-      readUrls.add(url);
-      const arr = Array.from(readUrls).slice(-500);
-      localStorage.setItem(READ_KEY, JSON.stringify(arr));
-      card.classList.add('is-read');
-      if (hideRead) applyFilters();
-    }}
-
-    function toggleHideRead() {{
-      hideRead = !hideRead;
-      const btn = document.getElementById('hideReadBtn');
-      btn.textContent = hideRead ? 'Prikaži prebrane' : 'Skrij prebrane';
-      applyFilters();
-    }}
-
-    function setCategory(cat, btn) {{
-      currentCategory = cat;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      applyFilters();
-    }}
-
-    function applyFilters() {{
-      const q = document.getElementById('searchInput').value.toLowerCase().trim();
-      let visible = 0;
-      allCards.forEach(card => {{
-        const cats = (card.dataset.categories || '').split(' ');
-        const matchCat = currentCategory === 'all' || cats.includes(currentCategory);
-        const matchText = !q || card.innerText.toLowerCase().includes(q);
-        const matchRead = !hideRead || !card.classList.contains('is-read');
-        const show = matchCat && matchText && matchRead;
-        card.classList.toggle('hidden', !show);
-        if (show) visible++;
-      }});
-      document.getElementById('visibleCount').textContent = visible;
-    }}
-
-    function sortCards() {{
-      const mode = document.getElementById('sortSelect').value;
-      const sorted = [...allCards].sort((a, b) => {{
-        if (mode === 'score') {{
-          return Number(b.dataset.score) - Number(a.dataset.score);
-        }}
-        return Number(a.dataset.origOrder) - Number(b.dataset.origOrder);
-      }});
-      sorted.forEach(c => grid.appendChild(c));
-    }}
-
-    sortCards();
-    applyFilters();
-  </script>
-</body>
-</html>
-"""
-
-
-def main():
-    now_utc = datetime.now(timezone.utc)
-    cutoff_dt = now_utc - timedelta(days=DAYS_BACK)
-
-    all_articles = []
-    print("Pridobivam CISA KEV...")
-    all_articles.extend(fetch_cisa_kev(cutoff_dt))
-
-    for cfg in FEEDS:
-        print(f"Pridobivam {cfg['name']}...")
-        all_articles.extend(fetch_rss_feed(cfg, cutoff_dt))
-
-    print(f"Skupaj najdenih surovih novic (zadnjih {DAYS_BACK} dni): {len(all_articles)}")
-
-    for art in all_articles:
-        art["score"] = score_article(art, now_utc)
-
-    unique_articles = deduplicate(all_articles)
-    unique_articles.sort(key=lambda x: x["published"], reverse=True)
-
-    print(f"Po odstranitvi dvojnikov: {len(unique_articles)} novic")
-
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    html_content = build_html(unique_articles, now_utc)
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-        f.write(html_content)
-
-    print(f"Ustvarjeno: {OUTPUT_FILE}")
-
-
-if __name__ == "__main__":
-    main()
+      --title-grad: l
