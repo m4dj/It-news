@@ -18,16 +18,23 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
 }
 
-# Seznam vseh virov (kategorije: critical, windows, software, cyber)
+COMMON_DEAL_EXCLUDE = [
+    "black friday", "cyber monday", "prime day", "save $", "save up to",
+    "price drop", "best deals", "gift guide", "giveaway", "discount code",
+    "promo code", "cheapest", "best cases", "hands-on review"
+]
+
+# Seznam vseh virov (kategorije: critical, windows, m365, android, cyber, software)
 FEEDS = [
-    # Kritična opozorila & uradni viri
+    # 🔴 Kritična opozorila & uradni viri
     {"name": "SI-CERT", "url": "https://www.cert.si/feed/", "category": "critical", "priority": 10, "max_items": 15},
     {"name": "CISA Advisories", "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml", "category": "critical", "priority": 9, "max_items": 15},
     {"name": "MSRC Blog", "url": "https://msrc.microsoft.com/blog/feed", "category": "critical", "priority": 9, "max_items": 10},
     {"name": "MSRC Updates", "url": "https://api.msrc.microsoft.com/update-guide/rss", "category": "critical", "priority": 7, "max_items": 15},
     {"name": "ZDI Advisories", "url": "https://www.zerodayinitiative.com/rss/published", "category": "critical", "priority": 7, "max_items": 12},
+    {"name": "Google TAG", "url": "https://blog.google/threat-analysis-group/rss/", "category": "critical", "priority": 9, "max_items": 10},
 
-    # Cyber Security novice & analize
+    # 🛡️ Cyber Security novice & analize
     {"name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/feed/", "category": "cyber", "priority": 10, "max_items": 25},
     {"name": "The Hacker News", "url": "https://thehackernews.com/feeds/posts/default", "category": "cyber", "priority": 10, "max_items": 25},
     {"name": "SANS ISC", "url": "https://isc.sans.edu/rssfeed_full.xml", "category": "cyber", "priority": 9, "max_items": 15},
@@ -38,23 +45,75 @@ FEEDS = [
     {"name": "Ars Technica Sec", "url": "https://feeds.arstechnica.com/arstechnica/security", "category": "cyber", "priority": 8, "max_items": 15},
     {"name": "Malwarebytes Labs", "url": "https://www.malwarebytes.com/blog/feed/index.xml", "category": "cyber", "priority": 7, "max_items": 12},
     {"name": "Cisco Talos", "url": "https://blog.talosintelligence.com/rss/", "category": "cyber", "priority": 7, "max_items": 10},
+    {"name": "Google Security", "url": "https://blog.google/technology/safety-security/rss/", "category": "cyber", "priority": 8, "max_items": 12},
+    {"name": "Microsoft Security", "url": "https://www.microsoft.com/en-us/security/blog/feed/", "category": "cyber", "priority": 8, "max_items": 12},
 
-    # Windows OS & Patching
+    # 🪟 Windows OS & Patching
     {"name": "AskWoody", "url": "https://www.askwoody.com/feed/", "category": "windows", "priority": 10, "max_items": 15},
     {"name": "Windows Latest", "url": "https://www.windowslatest.com/feed/", "category": "windows", "priority": 9, "max_items": 20},
     {"name": "Neowin MS", "url": "https://www.neowin.net/news/rss/microsoft/", "category": "windows", "priority": 8, "max_items": 20},
-    {"name": "Windows Central", "url": "https://www.windowscentral.com/feeds.xml", "category": "windows", "priority": 7, "max_items": 15},
-    {"name": "MakeUseOf Win", "url": "https://www.makeuseof.com/feed/category/windows/", "category": "windows", "priority": 6, "max_items": 15},
+    {
+        "name": "Windows Central",
+        "url": "https://www.windowscentral.com/feeds.xml",
+        "category": "windows",
+        "priority": 7,
+        "max_items": 15,
+        "exclude_keywords": COMMON_DEAL_EXCLUDE
+    },
+    {
+        "name": "MakeUseOf Win",
+        "url": "https://www.makeuseof.com/feed/category/windows/",
+        "category": "windows",
+        "priority": 6,
+        "max_items": 15,
+        "exclude_keywords": COMMON_DEAL_EXCLUDE
+    },
     {
         "name": "HWUpgrade (IT)",
         "url": "http://feeds.hwupgrade.it/rss_hwup.xml",
         "category": "windows",
         "priority": 6,
         "max_items": 25,
-        "filter_keywords": ["microsoft", "windows", "sicurezza", "vulnerabilit", "patch", "ransomware", "zero-day", "aggiornament", "edge", "office", "defender"]
+        "include_keywords": ["microsoft", "windows", "sicurezza", "vulnerabilit", "patch", "ransomware", "zero-day", "aggiornament", "edge", "office", "defender", "android"]
     },
 
-    # Nadgradnje programov & sistemi
+    # ☁️ Microsoft 365 & Office
+    {"name": "O365 for IT Pros", "url": "https://office365itpros.com/feed/", "category": "m365", "priority": 10, "max_items": 15},
+    {"name": "Office Watch", "url": "https://office-watch.com/feed/", "category": "m365", "priority": 9, "max_items": 15},
+    {"name": "O365 Reports", "url": "https://o365reports.com/feed/", "category": "m365", "priority": 8, "max_items": 12},
+    {"name": "Petri IT", "url": "https://petri.com/feed/", "category": "m365", "priority": 8, "max_items": 15},
+    {"name": "M365 Blog", "url": "https://www.microsoft.com/en-us/microsoft-365/blog/feed/", "category": "m365", "priority": 7, "max_items": 12},
+
+    # 📱 Android & Mobilna varnost (filtrirano na posodobitve/varnost/OS)
+    {
+        "name": "9to5Google Android",
+        "url": "https://9to5google.com/guides/android/feed/",
+        "category": "android",
+        "priority": 8,
+        "max_items": 15,
+        "include_keywords": ["android", "security", "patch", "update", "pixel", "play store", "play protect", "bug", "fix", "malware", "chrome", "gemini", "vulnerability", "rollout"],
+        "exclude_keywords": COMMON_DEAL_EXCLUDE
+    },
+    {
+        "name": "Android Authority",
+        "url": "https://www.androidauthority.com/feed/",
+        "category": "android",
+        "priority": 7,
+        "max_items": 15,
+        "include_keywords": ["android", "security", "patch", "update", "one ui", "pixel", "samsung", "play store", "bug", "malware", "scam", "chrome", "zero-day", "fix"],
+        "exclude_keywords": COMMON_DEAL_EXCLUDE
+    },
+    {
+        "name": "Android Police",
+        "url": "https://www.androidpolice.com/feed/",
+        "category": "android",
+        "priority": 7,
+        "max_items": 15,
+        "include_keywords": ["android", "security", "patch", "update", "one ui", "pixel", "samsung", "play store", "bug", "malware", "scam", "chrome", "vulnerability", "fix"],
+        "exclude_keywords": COMMON_DEAL_EXCLUDE
+    },
+
+    # 📦 Nadgradnje programov & sistemi
     {"name": "gHacks", "url": "https://www.ghacks.net/feed/", "category": "software", "priority": 8, "max_items": 15},
     {"name": "Neowin Software", "url": "https://www.neowin.net/news/rss/software/", "category": "software", "priority": 7, "max_items": 20},
 ]
@@ -66,13 +125,16 @@ CRITICAL_KEYWORDS = [
     ("emergency", 35), ("out-of-band", 35), ("patch tuesday", 30), ("ransomware", 25),
     ("authentication bypass", 35), ("security bypass", 30), ("privilege escalation", 20),
     ("ms-defcon", 35), ("bsod", 25), ("boot failure", 30), ("data breach", 20),
-    ("backdoor", 30), ("botnet", 20), ("botched", 25), ("warning", 20), ("opozoril", 30)
+    ("backdoor", 30), ("botnet", 20), ("botched", 25), ("warning", 20), ("opozoril", 30),
+    ("outage", 25), ("service degradation", 20)
 ]
 
 PRODUCT_KEYWORDS = [
     ("windows 11", 15), ("windows 10", 12), ("windows server", 18), ("defender", 15),
-    ("chrome", 15), ("edge", 12), ("firefox", 14), ("office", 14), ("exchange", 20),
-    ("outlook", 14), ("sharepoint", 18), ("7-zip", 18), ("winrar", 18), ("vlc", 12),
+    ("microsoft 365", 16), ("office 365", 16), ("entra", 16), ("exchange", 20),
+    ("teams", 12), ("intune", 15), ("sharepoint", 18), ("outlook", 14), ("onedrive", 12),
+    ("android", 14), ("play protect", 18), ("play store", 14), ("one ui", 12), ("pixel", 10),
+    ("chrome", 15), ("edge", 12), ("firefox", 14), ("7-zip", 18), ("winrar", 18), ("vlc", 12),
     ("fortinet", 20), ("fortigate", 20), ("cisco", 18), ("citrix", 20), ("vmware", 18),
     ("ivanti", 20), ("palo alto", 18), ("mikrotik", 20), ("openssh", 20), ("openssl", 20),
     ("linux kernel", 15), ("php", 15), ("wordpress", 12), ("docker", 14), ("python", 12),
@@ -101,9 +163,28 @@ def extract_cves_and_kbs(text: str) -> list[str]:
 def normalize_title(title: str) -> str:
     t = title.lower()
     t = re.sub(r"[^a-z0-9čšž\s]", " ", t)
-    stopwords = {"the", "a", "an", "in", "on", "of", "for", "to", "and", "with", "is", "are", "how", "new", "microsoft", "windows", "update", "flaw", "vulnerability"}
+    stopwords = {"the", "a", "an", "in", "on", "of", "for", "to", "and", "with", "is", "are", "how", "new", "microsoft", "windows", "android", "update", "flaw", "vulnerability"}
     words = [w for w in t.split() if w not in stopwords and len(w) > 2]
     return " ".join(words)
+
+
+def assign_extra_categories(art: dict):
+    text = f"{art['title']} {art['summary']}".lower()
+    cats = {art["category"]}
+
+    # Križno označevanje za Android
+    if any(k in text for k in ["android", "play store", "play protect", "one ui", "google pixel", "apk malware"]):
+        cats.add("android")
+
+    # Križno označevanje za Microsoft 365
+    if any(k in text for k in ["microsoft 365", "office 365", "m365", "entra id", "exchange online", "microsoft teams", "sharepoint", "intune", "purview", "copilot", "onedrive"]):
+        cats.add("m365")
+
+    # Križno označevanje za Windows
+    if any(k in text for k in ["windows 11", "windows 10", "windows server", "patch tuesday", "winre", "bitlocker"]):
+        cats.add("windows")
+
+    art["categories"] = cats
 
 
 def fetch_cisa_kev(cutoff_dt: datetime) -> list[dict]:
@@ -133,18 +214,21 @@ def fetch_cisa_kev(cutoff_dt: datetime) -> list[dict]:
             if ransom == "Known":
                 summary = "⚠️ Povezano z izsiljevalskimi virusi (Ransomware)! " + summary
 
-            articles.append({
+            art = {
                 "title": title,
                 "link": f"https://nvd.nist.gov/vuln/detail/{cve}",
                 "summary": clean_html(summary),
                 "published": dt,
                 "source": "CISA KEV",
                 "category": "critical",
+                "categories": {"critical"},
                 "priority": 12,
                 "tags": [cve] if cve else [],
                 "also_reported": [],
                 "score": 85,
-            })
+            }
+            assign_extra_categories(art)
+            articles.append(art)
     except Exception as e:
         print(f"[OPOZORILO] Napaka pri CISA KEV: {e}")
     return articles
@@ -178,23 +262,32 @@ def fetch_rss_feed(cfg: dict, cutoff_dt: datetime) -> list[dict]:
             summary = clean_html(raw_summary)
             full_text = f"{title} {summary}".lower()
 
-            filter_kws = cfg.get("filter_keywords")
-            if filter_kws and not any(kw in full_text for kw in filter_kws):
+            # Izloči reklame/popuste
+            exclude_kws = cfg.get("exclude_keywords")
+            if exclude_kws and any(kw in full_text for kw in exclude_kws):
+                continue
+
+            # Obdrži le relevantne novice, če je nastavljen include filter
+            include_kws = cfg.get("include_keywords")
+            if include_kws and not any(kw in full_text for kw in include_kws):
                 continue
 
             tags = extract_cves_and_kbs(f"{title} {raw_summary}")
-            articles.append({
+            art = {
                 "title": title,
                 "link": link,
                 "summary": summary,
                 "published": dt,
                 "source": cfg["name"],
                 "category": cfg["category"],
+                "categories": {cfg["category"]},
                 "priority": cfg["priority"],
                 "tags": tags,
                 "also_reported": [],
                 "score": 0,
-            })
+            }
+            assign_extra_categories(art)
+            articles.append(art)
             count += 1
     except Exception as e:
         print(f"[OPOZORILO] Napaka pri viru {cfg['name']}: {e}")
@@ -224,8 +317,10 @@ def score_article(art: dict, now_utc: datetime) -> int:
     elif age_hours <= 48:
         score += 4
 
-    if score >= 85 and art["category"] == "cyber":
-        art["category"] = "critical"
+    if score >= 85:
+        art["categories"].add("critical")
+        if art["category"] == "cyber":
+            art["category"] = "critical"
 
     return score
 
@@ -261,6 +356,7 @@ def deduplicate(articles: list[dict]) -> list[dict]:
             if art["source"] != matched_parent["source"] and art["source"] not in matched_parent["also_reported"]:
                 matched_parent["also_reported"].append(art["source"])
                 matched_parent["score"] += 30
+                matched_parent["categories"].update(art["categories"])
         else:
             art["_norm_title"] = norm_title
             kept.append(art)
@@ -289,6 +385,7 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
     cards_html = []
     for art in articles:
         cat = art["category"]
+        cats_str = " ".join(sorted(art["categories"]))
         score = art["score"]
         if score >= 90:
             badge_html = '<span class="badge badge-urgent">🔥 NUJNO</span>'
@@ -300,6 +397,8 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
         cat_labels = {
             "critical": ("🔴 Varnostno opozorilo", "cat-critical"),
             "windows": ("🪟 Windows & Patching", "cat-windows"),
+            "m365": ("☁️ Microsoft 365", "cat-m365"),
+            "android": ("📱 Android", "cat-android"),
             "software": ("📦 Programi", "cat-software"),
             "cyber": ("🛡️ Cyber Security", "cat-cyber"),
         }
@@ -319,7 +418,7 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
         source_esc = html.escape(art["source"])
 
         cards_html.append(f"""
-        <article class="card" data-category="{cat}" data-score="{score}" data-url="{link_esc}">
+        <article class="card" data-categories="{cats_str}" data-score="{score}" data-url="{link_esc}">
           <div class="card-meta">
             <span class="cat-pill {cat_cls}">{cat_text}</span>
             <span class="source">{source_esc}</span>
@@ -344,7 +443,7 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cyber & Windows Radar — Zadnjih 7 dni</title>
+  <title>IT & Security Radar — Zadnjih 7 dni</title>
   <style>
     :root {{
       --bg: #0b0f17;
@@ -374,7 +473,7 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
       line-height: 1.5;
     }}
     .container {{
-      max-width: 1120px;
+      max-width: 1160px;
       margin: 0 auto;
       padding: 20px 16px 60px;
     }}
@@ -427,10 +526,10 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 8px 14px;
+      padding: 8px 13px;
       border-radius: 999px;
       cursor: pointer;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 500;
       transition: 0.15s;
     }}
@@ -503,8 +602,10 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
     }}
     .cat-critical {{ background: rgba(239,68,68,0.16); color: #f87171; }}
     .cat-windows {{ background: rgba(14,165,233,0.16); color: #38bdf8; }}
-    .cat-software {{ background: rgba(16,185,129,0.16); color: #34d399; }}
-    .cat-cyber {{ background: rgba(139,92,246,0.16); color: #a78bfa; }}
+    .cat-m365 {{ background: rgba(99,102,241,0.18); color: #818cf8; }}
+    .cat-android {{ background: rgba(34,197,94,0.16); color: #4ade80; }}
+    .cat-software {{ background: rgba(20,184,166,0.16); color: #2dd4bf; }}
+    .cat-cyber {{ background: rgba(168,85,247,0.16); color: #c084fc; }}
     .source {{ font-weight: 600; color: var(--text); }}
     .badge {{
       padding: 2px 7px;
@@ -572,11 +673,11 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
   <div class="container">
     <header>
       <div>
-        <h1>🛡️ Cyber & Windows Radar</h1>
+        <h1>🛡️ IT & Security Radar</h1>
         <div class="subtitle">Pregled zadnjih 7 dni • Zadnja osvežitev: <strong>{now_local}</strong></div>
       </div>
       <div class="stats">
-        <div class="stat-box">📰 Novic: <strong>{total_count}</strong></div>
+        <div class="stat-box">👁️ Prikazano: <strong id="visibleCount">{total_count}</strong> / {total_count}</div>
         <div class="stat-box">🔥 Nujno: <strong>{urgent_count}</strong></div>
         <div class="stat-box">🚨 CISA KEV (7 dni): <strong>{kev_count}</strong></div>
       </div>
@@ -585,13 +686,15 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
     <div class="controls">
       <div class="tabs">
         <button class="tab-btn active" onclick="setCategory('all', this)">Vse</button>
-        <button class="tab-btn" onclick="setCategory('critical', this)">🔴 Kritično & Opozorila</button>
-        <button class="tab-btn" onclick="setCategory('windows', this)">🪟 Windows & Patching</button>
-        <button class="tab-btn" onclick="setCategory('cyber', this)">🛡️ Cyber Security</button>
+        <button class="tab-btn" onclick="setCategory('critical', this)">🔴 Kritično</button>
+        <button class="tab-btn" onclick="setCategory('windows', this)">🪟 Windows</button>
+        <button class="tab-btn" onclick="setCategory('m365', this)">☁️ Microsoft 365</button>
+        <button class="tab-btn" onclick="setCategory('android', this)">📱 Android</button>
+        <button class="tab-btn" onclick="setCategory('cyber', this)">🛡️ Cyber</button>
         <button class="tab-btn" onclick="setCategory('software', this)">📦 Programi</button>
       </div>
       <div class="right-controls">
-        <input type="search" id="searchInput" placeholder="Išči (npr. Windows, Chrome, CVE)..." oninput="applyFilters()">
+        <input type="search" id="searchInput" placeholder="Išči (npr. Windows, M365, Android, CVE)..." oninput="applyFilters()">
         <select id="sortSelect" onchange="sortCards()">
           <option value="score">Po pomembnosti</option>
           <option value="date">Najnovejše najprej</option>
@@ -654,12 +757,17 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
 
     function applyFilters() {{
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      let visible = 0;
       allCards.forEach(card => {{
-        const matchCat = currentCategory === 'all' || card.dataset.category === currentCategory;
+        const cats = (card.dataset.categories || '').split(' ');
+        const matchCat = currentCategory === 'all' || cats.includes(currentCategory);
         const matchText = !q || card.innerText.toLowerCase().includes(q);
         const matchRead = !hideRead || !card.classList.contains('is-read');
-        card.classList.toggle('hidden', !(matchCat && matchText && matchRead));
+        const show = matchCat && matchText && matchRead;
+        card.classList.toggle('hidden', !show);
+        if (show) visible++;
       }});
+      document.getElementById('visibleCount').textContent = visible;
     }}
 
     function sortCards() {{
@@ -674,6 +782,7 @@ def build_html(articles: list[dict], now_utc: datetime) -> str:
     }}
 
     sortCards();
+    applyFilters();
   </script>
 </body>
 </html>
