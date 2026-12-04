@@ -2178,7 +2178,7 @@ __WINTER_SNOW__
         w = c.width = window.innerWidth;
         h = c.height = window.innerHeight;
       });
-const flakeCount = window.innerWidth < 600 ? 6 : 12;
+const flakeCount = window.innerWidth < 600 ? 3 : 8;
       const flakes = Array.from({length: flakeCount}, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
