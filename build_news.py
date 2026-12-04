@@ -14,6 +14,7 @@ import requests
 
 # --- NASTAVITVE ---
 DAYS_BACK = 7
+WINTER_THEME = True  # Za izklop zimske preobleke spremeni True v False
 OUTPUT_DIR = "dist"
 OUTPUT_FILE = os.path.join(OUTPUT_DIR, "index.html")
 LOCAL_TZ = ZoneInfo("Europe/Ljubljana")
@@ -1770,17 +1771,20 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     .src-name { color: var(--text); }
     .src-count { font-size: 0.78rem; white-space: nowrap; }
 
-    @media (max-width: 600px) {
+@media (max-width: 600px) {
       .grid { grid-template-columns: 1fr; }
       .controls input[type="search"] { width: 100%; }
       h1.radar-title { font-size: 1.42rem; }
       .card.is-read::after { font-size: 1.4rem; letter-spacing: 0.28em; }
     }
+__WINTER_CSS__
+  </style>
   </style>
 </head>
 <body>
   <div class="container">
-    <header>
+<header>
+      __WINTER_SLEIGH__
       <div class="brand">
         <div class="shield-wrap" aria-hidden="true">
           <span class="shield-ring"></span>
@@ -2075,11 +2079,133 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 
     sortCards();
     applyFilters();
-    if (currentLang === 'en') applyLanguage();
+if (currentLang === 'en') applyLanguage();
   </script>
+__WINTER_SNOW__
 </body>
 </html>
 """
+
+if WINTER_THEME:
+        winter_css = """
+    header { position: relative; overflow: hidden; }
+    header .brand, header .header-right { position: relative; z-index: 2; }
+    .holo-sleigh-track {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .holo-sleigh {
+      position: absolute;
+      top: 6px;
+      left: -260px;
+      width: 220px;
+      height: auto;
+      opacity: 0;
+      filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.55)) drop-shadow(0 0 14px rgba(74, 222, 128, 0.35));
+      animation: sleighFly 15s linear infinite, holoFlicker 3.2s ease-in-out infinite;
+    }
+    @keyframes sleighFly {
+      0% { transform: translateX(0) translateY(4px); opacity: 0; }
+      8% { opacity: 0.48; }
+      28% { transform: translateX(36vw) translateY(-4px); opacity: 0.55; }
+      48% { transform: translateX(68vw) translateY(3px); opacity: 0.50; }
+      62% { transform: translateX(102vw) translateY(-3px); opacity: 0; }
+      100% { transform: translateX(102vw) translateY(-3px); opacity: 0; }
+    }
+    @keyframes holoFlicker {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.45)) drop-shadow(0 0 12px rgba(74, 222, 128, 0.3)); }
+      50% { filter: drop-shadow(0 0 11px rgba(56, 189, 248, 0.75)) drop-shadow(0 0 18px rgba(74, 222, 128, 0.5)); }
+    }
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }"""
+
+        winter_sleigh = """<div class="holo-sleigh-track" aria-hidden="true">
+        <svg class="holo-sleigh" viewBox="0 0 260 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="holoGrad" x1="0" y1="0" x2="260" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#4ade80" stop-opacity="0.35"/>
+              <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#4ade80" stop-opacity="0.95"/>
+            </linearGradient>
+          </defs>
+          <!-- Cyber sled -->
+          <circle cx="8" cy="48" r="1.4" fill="#38bdf8" opacity="0.5"/>
+          <circle cx="15" cy="42" r="1.1" fill="#4ade80" opacity="0.45"/>
+          <circle cx="4" cy="54" r="1" fill="#4ade80" opacity="0.35"/>
+          <!-- Sani -->
+          <path d="M18 53 Q26 58 40 56 L86 56 Q95 56 99 49" stroke="url(#holoGrad)" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M36 56 L40 46 M72 56 L76 46" stroke="url(#holoGrad)" stroke-width="1.4"/>
+          <path d="M24 34 Q22 46 36 47 L80 47 Q90 45 90 36 L78 36 Q71 42 58 40 Q45 36 40 27 Z" fill="rgba(56,189,248,0.14)" stroke="url(#holoGrad)" stroke-width="1.5"/>
+          <!-- Božiček & darila -->
+          <path d="M28 33 Q30 23 39 26 L41 34" fill="rgba(74,222,128,0.16)" stroke="url(#holoGrad)" stroke-width="1.3"/>
+          <circle cx="47" cy="21" r="3.6" fill="rgba(56,189,248,0.2)" stroke="url(#holoGrad)" stroke-width="1.3"/>
+          <path d="M43 18 L47 11 L52 18" stroke="url(#holoGrad)" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="M41 35 Q45 25 53 27 L60 31" stroke="url(#holoGrad)" stroke-width="1.5" stroke-linecap="round"/>
+          <!-- Vajeti -->
+          <path d="M60 31 Q105 37 154 32" stroke="#38bdf8" stroke-width="0.9" stroke-dasharray="3 2" opacity="0.7"/>
+          <path d="M60 31 Q122 40 206 30" stroke="#4ade80" stroke-width="0.9" stroke-dasharray="3 2" opacity="0.7"/>
+          <!-- Jelen 1 -->
+          <path d="M138 38 Q150 32 162 36 L170 24 L178 24 L176 28 L170 30 L166 41 L164 53 M162 41 L158 52 M142 41 L138 53 M144 41 L148 52" stroke="url(#holoGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M171 24 L169 14 M170 18 L175 16 M173 24 L177 15" stroke="url(#holoGrad)" stroke-width="1.2" stroke-linecap="round"/>
+          <!-- Jelen 2 (vodilni) -->
+          <path d="M192 35 Q204 29 216 33 L224 21 L232 21 L230 25 L224 27 L220 38 L218 50 M216 38 L212 49 M196 38 L192 50 M198 38 L202 49" stroke="url(#holoGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M225 21 L223 11 M224 15 L229 13 M227 21 L231 12" stroke="url(#holoGrad)" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="233" cy="23" r="2" fill="#4ade80"/>
+        </svg>
+      </div>"""
+
+        winter_snow = """<canvas id="snowCanvas" aria-hidden="true"></canvas>
+  <script>
+    (function() {
+      const c = document.getElementById('snowCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      let w = c.width = window.innerWidth;
+      let h = c.height = window.innerHeight;
+      window.addEventListener('resize', () => {
+        w = c.width = window.innerWidth;
+        h = c.height = window.innerHeight;
+      });
+      const flakes = Array.from({length: 26}, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 1.1 + Math.random() * 1.6,
+        vy: 0.35 + Math.random() * 0.65,
+        vx: (Math.random() - 0.5) * 0.35,
+        a: 0.18 + Math.random() * 0.32
+      }));
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        const isLight = document.body.classList.contains('light');
+        for (const f of flakes) {
+          f.y += f.vy;
+          f.x += f.vx + Math.sin(f.y * 0.015) * 0.22;
+          if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+          if (f.x > w + 5) f.x = -5;
+          if (f.x < -5) f.x = w + 5;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = isLight ? `rgba(14, 165, 233, ${f.a})` : `rgba(224, 242, 254, ${f.a})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+  </script>"""
+    else:
+        winter_css = ""
+        winter_sleigh = ""
+        winter_snow = ""
 
     return (
         template
@@ -2099,8 +2225,10 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         .replace("__IC_PANEL_HTML__", ic_panel_html)
         .replace("__CARDS_HTML__", cards_joined)
         .replace("__SOURCES_HTML__", sources_modal_body)
+        .replace("__WINTER_CSS__", winter_css)
+        .replace("__WINTER_SLEIGH__", winter_sleigh)
+        .replace("__WINTER_SNOW__", winter_snow)
     )
-
 
 def main():
     now_utc = datetime.now(timezone.utc)
