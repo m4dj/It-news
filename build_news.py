@@ -812,11 +812,14 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       font-size: 0.87rem;
       margin-top: 2px;
     }
-    .header-right {
+   .header-right {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    @media (max-width: 720px) {
+      .header-right { align-items: flex-start; }
     }
     .stats {
       display: flex;
@@ -836,9 +839,9 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 7px 12px;
+      padding: 6px 12px;
       border-radius: 8px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
       cursor: pointer;
       border: 1px solid var(--border);
@@ -846,13 +849,17 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       color: var(--text);
       transition: 0.15s;
     }
-    .health-btn.health-ok { border-color: rgba(34, 197, 94, 0.45); }
-    .health-btn.health-warn {
-      border-color: rgba(245, 158, 11, 0.7);
-      background: rgba(245, 158, 11, 0.14);
-      color: #fbbf24;
-      animation: urgentGlow 2.2s ease-in-out infinite;
+    .health-btn.health-ok {
+      border-color: rgba(34, 197, 94, 0.7);
+      color: #4ade80;
     }
+    body.light .health-btn.health-ok { color: #15803d; }
+    .health-btn.health-warn {
+      border-color: rgba(239, 68, 68, 0.75);
+      background: rgba(239, 68, 68, 0.13);
+      color: #fca5a5;
+    }
+    body.light .health-btn.health-warn { color: #b91c1c; }
     .dot-ok {
       width: 9px;
       height: 9px;
@@ -860,6 +867,27 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       background: #22c55e;
       box-shadow: 0 0 8px #22c55e;
       display: inline-block;
+    }
+    .dot-warn {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+      display: inline-block;
+    }
+    .crit-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ef4444;
+      display: inline-block;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+      animation: critPulse 1.7s ease-in-out infinite;
+    }
+    @keyframes critPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 5px rgba(239, 68, 68, 0.6); opacity: 1; }
+      50% { transform: scale(1.25); box-shadow: 0 0 13px rgba(248, 113, 113, 1); opacity: 0.85; }
     }
     .health-panel {
       background: var(--surface);
@@ -1013,10 +1041,9 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       background: var(--surface-hover);
     }
 
-    /* Prebrani članki: skrčeni + poševni vodni žig PREBRANO */
+/* Prebrani članki: skrčeni + dobro viden poševni napis PREBRANO */
     .card.is-read {
       overflow: hidden;
-      opacity: 0.6;
       padding: 11px 16px;
       border-style: dashed;
       justify-content: center;
@@ -1027,12 +1054,14 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     }
     .card.is-read .card-meta {
       margin-bottom: 5px;
+      opacity: 0.65;
     }
     .card.is-read .card-title {
       margin-bottom: 0;
       font-size: 0.93rem;
       position: relative;
       z-index: 2;
+      opacity: 0.72;
     }
     .card.is-read::after {
       content: "PREBRANO";
@@ -1040,16 +1069,19 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       top: 52%;
       right: 16px;
       transform: translateY(-50%) rotate(-10deg);
-      font-size: 1.3rem;
+      font-size: 1.35rem;
       font-weight: 800;
       letter-spacing: 0.16em;
-      color: var(--muted);
-      opacity: 0.18;
+      color: #4ade80;
+      opacity: 0.38;
       pointer-events: none;
       user-select: none;
       z-index: 1;
     }
-
+    body.light .card.is-read::after {
+      color: #16a34a;
+      opacity: 0.32;
+    }
     .card-meta {
       display: flex;
       flex-wrap: wrap;
@@ -1242,15 +1274,15 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
           <div class="subtitle">Zadnja osvežitev: <strong>__NOW_LOCAL__</strong></div>
         </div>
       </div>
-      <div class="header-right">
-        <button class="health-btn __M365_BTN_CLASS__" onclick="toggleHealthPanel()" title="Klikni za podrobnosti stanja Microsoft 365">
-          __M365_DOT__ <span>__M365_LABEL__</span> ▾
-        </button>
+<div class="header-right">
         <div class="stats">
           <div class="stat-box">👁️ <strong id="visibleCount">__TOTAL_COUNT__</strong> / __TOTAL_COUNT__</div>
           <div class="stat-box">🔥 Nujno: <strong>__URGENT_COUNT__</strong></div>
           <div class="stat-box">🚨 KEV: <strong>__KEV_COUNT__</strong></div>
         </div>
+        <button class="health-btn __M365_BTN_CLASS__" onclick="toggleHealthPanel()" title="Klikni za podrobnosti stanja Microsoft 365">
+          __M365_DOT__ <span>__M365_LABEL__</span> ▾
+        </button>
       </div>
     </header>
 
@@ -1261,7 +1293,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     <div class="controls">
       <div class="tabs">
         <button class="tab-btn active" onclick="setCategory('all', this, 'Vse kategorije')">Vse</button>
-        <button class="tab-btn" onclick="setCategory('critical', this, '🔴 Kritično')">🔴 Kritično</button>
+        <button class="tab-btn" onclick="setCategory('critical', this, '🔴 Kritično')"><span class="crit-dot"></span> Kritično</button>
         <button class="tab-btn" onclick="setCategory('malware', this, '🦠 Virus & Malware')">🦠 Virus &amp; Malware</button>
         <button class="tab-btn" onclick="setCategory('win11', this, '🪟 Windows 11')">🪟 Windows 11</button>
         <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows')">🪟 Windows</button>
