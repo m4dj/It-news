@@ -612,27 +612,32 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
                 result["headline_en"] = "All Systems Operational"
                 result["details"] = f"Status: {desc} ({len(comps)} komponent preverjenih)."
                 result["details_en"] = f"Status: {desc} ({len(comps)} components checked)."
-
-            # Dodamo še nedavne incidente iz zadnjih 7 dni (tudi če so že razrešeni)
+# Dodamo še nedavne incidente iz zadnjih 7 dni (ter štejemo zadnjih 24 ur)
             try:
+                cutoff_24h = now_utc - timedelta(hours=24)
                 r_inc = requests.get("https://status.impossiblecloud.com/api/v2/incidents.json", headers=HEADERS, timeout=14)
                 if r_inc.status_code == 200:
                     inc_data = r_inc.json()
                     seen_titles = set()
                     recent_list = []
+                    recent_24h = 0
                     for inc in active_incs:
                         seen_titles.add(inc["title"])
                         recent_list.append(inc)
                     for inc in inc_data.get("incidents", [])[:10]:
                         created = inc.get("created_at", "")
+                        updated = inc.get("updated_at") or created
                         if not created:
                             continue
                         try:
                             dt = datetime.fromisoformat(created.replace("Z", "+00:00"))
+                            dt_upd = datetime.fromisoformat(updated.replace("Z", "+00:00"))
                         except Exception:
                             continue
-                        if dt < cutoff_7d:
+                        if dt < cutoff_7d and dt_upd < cutoff_7d:
                             continue
+                        if dt >= cutoff_24h or dt_upd >= cutoff_24h:
+                            recent_24h += 1
                         inc_name = inc.get("name", "Incident")
                         if inc_name in seen_titles:
                             continue
@@ -647,9 +652,16 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
                             "time": dt.astimezone(LOCAL_TZ).strftime("%d.%m. %H:%M")
                         })
                     result["incidents"] = recent_list[:5]
+                    result["recent_24h_count"] = recent_24h
+                    if result["state"] == "ok" and recent_24h > 0:
+                        result["state"] = "recent"
+                        result["headline"] = "Nedavni incident v zadnjih 24 urah (razrešen)"
+                        result["headline_en"] = "Recent incident in the last 24h (resolved)"
+                        if recent_list:
+                            result["details"] = f"Zadnji dogodek: {recent_list[0]['title']}"
+                            result["details_en"] = f"Latest event: {recent_list[0]['title']}"
             except Exception as e:
                 print(f"[OPOZORILO] Impossible Cloud incidents.json: {e}")
-
             return result
     except Exception as e:
         print(f"[OPOZORILO] Impossible Cloud v2 summary: {e}")
@@ -1064,6 +1076,10 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         ic_btn_cls = "health-warn"
         ic_dot = '<span class="dot-warn"></span>'
         ic_label = f"Impossible Cloud ({max(1, ic_alerts)})"
+    elif ic_status["state"] == "recent":
+        ic_btn_cls = "health-recent"
+        ic_dot = '<span class="dot-recent"></span>'
+        ic_label = f"Impossible Cloud: OK (24h: {ic_status.get('recent_24h_count', 1)})"
     elif ic_status["state"] == "ok":
         ic_btn_cls = "health-ok"
         ic_dot = '<span class="dot-ok"></span>'
@@ -1072,7 +1088,6 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         ic_btn_cls = "health-unk"
         ic_dot = "❔"
         ic_label = "Impossible Cloud"
-
     cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>'
     cyber_shield_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e" aria-hidden="true"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg>'
 
@@ -1307,12 +1322,26 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       color: #4ade80;
     }
     body.light .health-btn.health-ok { color: #15803d; }
-    .health-btn.health-warn {
+.health-btn.health-warn {
       border-color: rgba(239, 68, 68, 0.78);
       background: rgba(239, 68, 68, 0.13);
       color: #fca5a5;
     }
     body.light .health-btn.health-warn { color: #b91c1c; }
+    .health-btn.health-recent {
+      border-color: rgba(245, 158, 11, 0.78);
+      background: rgba(245, 158, 11, 0.13);
+      color: #fbbf24;
+    }
+    body.light .health-btn.health-recent { color: #b45309; }
+    .dot-recent {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b;
+      display: inline-block;
+    }
     .dot-ok {
       width: 9px;
       height: 9px;
