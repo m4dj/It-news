@@ -199,7 +199,7 @@ PRODUCT_KEYWORDS = [
 ]
 
 
-# --- GENERATOR IKON ŠČITA ZA TELEFON (brez dodatnih knjižnic) ---
+# --- GENERATOR IKON ŠČITA ZA TELEFON ---
 def _png_chunk(chunk_type: bytes, data: bytes) -> bytes:
     chunk = chunk_type + data
     return struct.pack("!I", len(data)) + chunk + struct.pack("!I", zlib.crc32(chunk) & 0xFFFFFFFF)
@@ -230,14 +230,12 @@ def _render_shield_rgba(size: int) -> list[bytes]:
         for x in range(size):
             nx = (x + 0.5) / size * 2.0 - 1.0
 
-            # Temno ozadje z rahlim zelenim sijem na sredini
             r2 = nx * nx + ny * ny
             glow = max(0.0, 1.0 - r2 * 1.35)
             bg_r = 11 + int(8 * glow)
             bg_g = 15 + int(42 * glow)
             bg_b = 23 + int(22 * glow)
 
-            # Test točke v poligonu ščita in razdalja do roba
             inside = True
             min_d = 999.0
             for i in range(n_pts):
@@ -259,13 +257,11 @@ def _render_shield_rgba(size: int) -> list[bytes]:
                 sh_g = int(222 + (163 - 222) * t_grad)
                 sh_b = int(128 + (74 - 128) * t_grad)
 
-                # Svetlejši rob ščita
                 if 0.0 < sd < 0.05:
                     sh_r = min(255, sh_r + 35)
                     sh_g = min(255, sh_g + 25)
                     sh_b = min(255, sh_b + 35)
 
-                # Bela kljukica znotraj ščita
                 d_chk = min(
                     _dist_to_seg(nx, ny, -0.22, 0.03, -0.04, 0.21),
                     _dist_to_seg(nx, ny, -0.04, 0.21, 0.27, -0.15)
@@ -305,12 +301,10 @@ def _write_png(filepath: str, rows: list[bytes], size: int):
 
 
 def generate_pwa_assets(output_dir: str):
-    # 192x192 ikona za Android / Apple touch
     rows_192 = _render_shield_rgba(192)
     _write_png(os.path.join(output_dir, "icon-192.png"), rows_192, 192)
     _write_png(os.path.join(output_dir, "apple-touch-icon.png"), rows_192, 192)
 
-    # 512x512 ikona (izris 256 -> 2x povečava za hitrost)
     rows_256 = _render_shield_rgba(256)
     rows_512 = []
     for r in rows_256:
@@ -324,7 +318,6 @@ def generate_pwa_assets(output_dir: str):
         rows_512.append(b_row)
     _write_png(os.path.join(output_dir, "icon-512.png"), rows_512, 512)
 
-    # SVG favicon za brskalnike
     svg_icon = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#0b0f17"/>
   <path d="M32 10L14 17.5v13.2C14 42.4 21.7 52.8 32 55.5 42.3 52.8 50 42.4 50 30.7V17.5L32 10z" fill="#22c55e" stroke="#86efac" stroke-width="1.5"/>
@@ -333,7 +326,6 @@ def generate_pwa_assets(output_dir: str):
     with open(os.path.join(output_dir, "favicon.svg"), "w", encoding="utf-8") as f:
         f.write(svg_icon)
 
-    # Web App Manifest
     manifest = {
         "name": "IT & Security Radar",
         "short_name": "IT Radar",
@@ -548,6 +540,165 @@ def fetch_m365_status(now_utc: datetime) -> dict:
         result["details_en"] = "No active global outages reported on status.cloud.microsoft."
 
     result["updated"] = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%Y ob %H:%M")
+    return result
+
+
+def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
+    """Preveri status storitev na status.impossiblecloud.com (Atlassian Statuspage / fallback)."""
+    result = {
+        "state": "unknown",  # ok | warning | unknown
+        "active_count": 0,
+        "headline": "Statusa ni bilo mogoče preveriti",
+        "headline_en": "Unable to verify status",
+        "details": "Kliknite povezavo za neposreden vpogled na status.impossiblecloud.com.",
+        "details_en": "Click the link to view status.impossiblecloud.com directly.",
+        "updated": now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%Y ob %H:%M"),
+        "components": [],
+        "incidents": [],
+    }
+    cutoff_7d = now_utc - timedelta(days=7)
+
+    # 1. Atlassian Statuspage API v2 summary
+    try:
+        r = requests.get("https://status.impossiblecloud.com/api/v2/summary.json", headers=HEADERS, timeout=14)
+        if r.status_code == 200:
+            data = r.json()
+            status_obj = data.get("status", {})
+            indicator = str(status_obj.get("indicator", "none")).lower()
+            desc = str(status_obj.get("description", "All Systems Operational"))
+
+            # Komponente
+            comps = []
+            degraded_comps = []
+            for c in data.get("components", []):
+                cname = c.get("name", "")
+                cstatus = c.get("status", "operational")
+                if not cname or c.get("group", False):
+                    continue
+                comps.append({"name": cname, "status": cstatus})
+                if cstatus != "operational":
+                    degraded_comps.append(f"{cname} ({cstatus})")
+            result["components"] = comps
+
+            # Aktivni incidenti in vzdrževanja
+            active_incs = []
+            for inc in data.get("incidents", []):
+                inc_name = inc.get("name", "Incident")
+                inc_status = inc.get("status", "")
+                updates = inc.get("incident_updates", [])
+                latest_msg = clean_html(updates[0].get("body", "")) if updates else ""
+                active_incs.append({
+                    "title": inc_name,
+                    "status": inc_status,
+                    "summary": latest_msg,
+                    "time": "aktivno"
+                })
+
+            result["active_count"] = len(active_incs) + (1 if (not active_incs and (indicator != "none" or degraded_comps)) else 0)
+            if result["active_count"] > 0 or indicator != "none":
+                result["state"] = "warning"
+                result["headline"] = active_incs[0]["title"] if active_incs else desc
+                result["headline_en"] = result["headline"]
+                if active_incs and active_incs[0]["summary"]:
+                    result["details"] = active_incs[0]["summary"]
+                elif degraded_comps:
+                    result["details"] = "Prizadete komponente: " + ", ".join(degraded_comps)
+                else:
+                    result["details"] = desc
+                result["details_en"] = result["details"]
+            else:
+                result["state"] = "ok"
+                result["headline"] = "Vsi sistemi delujejo normalno"
+                result["headline_en"] = "All Systems Operational"
+                result["details"] = f"Status: {desc} ({len(comps)} komponent preverjenih)."
+                result["details_en"] = f"Status: {desc} ({len(comps)} components checked)."
+
+            # Dodamo še nedavne incidente iz zadnjih 7 dni (tudi če so že razrešeni)
+            try:
+                r_inc = requests.get("https://status.impossiblecloud.com/api/v2/incidents.json", headers=HEADERS, timeout=14)
+                if r_inc.status_code == 200:
+                    inc_data = r_inc.json()
+                    seen_titles = set()
+                    recent_list = []
+                    for inc in active_incs:
+                        seen_titles.add(inc["title"])
+                        recent_list.append(inc)
+                    for inc in inc_data.get("incidents", [])[:10]:
+                        created = inc.get("created_at", "")
+                        if not created:
+                            continue
+                        try:
+                            dt = datetime.fromisoformat(created.replace("Z", "+00:00"))
+                        except Exception:
+                            continue
+                        if dt < cutoff_7d:
+                            continue
+                        inc_name = inc.get("name", "Incident")
+                        if inc_name in seen_titles:
+                            continue
+                        seen_titles.add(inc_name)
+                        inc_status = inc.get("status", "resolved")
+                        updates = inc.get("incident_updates", [])
+                        latest_msg = clean_html(updates[0].get("body", "")) if updates else ""
+                        recent_list.append({
+                            "title": inc_name,
+                            "status": inc_status,
+                            "summary": latest_msg,
+                            "time": dt.astimezone(LOCAL_TZ).strftime("%d.%m. %H:%M")
+                        })
+                    result["incidents"] = recent_list[:5]
+            except Exception as e:
+                print(f"[OPOZORILO] Impossible Cloud incidents.json: {e}")
+
+            return result
+    except Exception as e:
+        print(f"[OPOZORILO] Impossible Cloud v2 summary: {e}")
+
+    # 2. Rezervni RSS/Atom poskus (history.atom / history.rss)
+    for feed_url in ("https://status.impossiblecloud.com/history.atom", "https://status.impossiblecloud.com/history.rss"):
+        try:
+            r_feed = requests.get(feed_url, headers=HEADERS, timeout=12)
+            if r_feed.status_code == 200:
+                parsed = feedparser.parse(r_feed.content)
+                result["state"] = "ok"
+                result["headline"] = "Preverjeno prek statusnega RSS"
+                result["headline_en"] = "Checked via status RSS"
+                recent_list = []
+                active_cnt = 0
+                for entry in parsed.entries[:6]:
+                    t_struct = entry.get("published_parsed") or entry.get("updated_parsed")
+                    if not t_struct:
+                        continue
+                    dt = datetime(*t_struct[:6], tzinfo=timezone.utc)
+                    if dt < cutoff_7d:
+                        continue
+                    t_txt = clean_html(entry.get("title", "Obvestilo"))
+                    s_txt = clean_html(entry.get("summary") or entry.get("description") or "")
+                    blob = f"{t_txt} {s_txt}".lower()
+                    is_res = any(w in blob for w in ["resolved", "completed", "operational", "restored"])
+                    if not is_res and dt >= (now_utc - timedelta(hours=36)):
+                        active_cnt += 1
+                    recent_list.append({
+                        "title": t_txt,
+                        "status": "resolved" if is_res else "active",
+                        "summary": s_txt,
+                        "time": dt.astimezone(LOCAL_TZ).strftime("%d.%m. %H:%M")
+                    })
+                result["incidents"] = recent_list[:5]
+                result["active_count"] = active_cnt
+                if active_cnt > 0:
+                    result["state"] = "warning"
+                    result["headline"] = recent_list[0]["title"]
+                    result["headline_en"] = recent_list[0]["title"]
+                    result["details"] = recent_list[0]["summary"]
+                    result["details_en"] = recent_list[0]["summary"]
+                else:
+                    result["details"] = "Trenutno ni aktivnih incidentov."
+                    result["details_en"] = "No active incidents right now."
+                return result
+        except Exception:
+            pass
+
     return result
 
 
@@ -838,7 +989,52 @@ def build_m365_panel_html(m365_status: dict, articles: list[dict], now_utc: date
     """
 
 
-def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict, now_utc: datetime) -> str:
+def build_ic_panel_html(ic_status: dict) -> str:
+    comps_html = ""
+    if ic_status["components"]:
+        pills = []
+        for c in ic_status["components"]:
+            st = c["status"]
+            cls = "comp-ok" if st == "operational" else "comp-warn"
+            dot = "🟢" if st == "operational" else "🔴"
+            pills.append(f'<span class="comp-pill {cls}">{dot} {html.escape(c["name"])}</span>')
+        comps_html = (
+            '<div class="health-sub">'
+            '<strong class="i18n" data-sl="Stanje komponent:" data-en="Components status:">Stanje komponent:</strong>'
+            f'<div class="comp-grid">{"".join(pills)}</div></div>'
+        )
+
+    incidents_html = ""
+    if ic_status["incidents"]:
+        lis = "".join(
+            f'<li><strong>{html.escape(i["title"])}</strong> <span class="muted">[{html.escape(i["status"])} • {html.escape(i["time"])}]</span>'
+            + (f'<div class="muted">{html.escape(i["summary"])}</div>' if i["summary"] else "")
+            + '</li>'
+            for i in ic_status["incidents"]
+        )
+        incidents_html = (
+            '<div class="health-sub">'
+            '<strong class="i18n" data-sl="Nedavni incidenti in obvestila (zadnjih 7 dni):" data-en="Recent incidents & notices (last 7 days):">Nedavni incidenti in obvestila (zadnjih 7 dni):</strong>'
+            f'<ul>{lis}</ul></div>'
+        )
+
+    return f"""
+      <div class="health-top">
+        <div>
+          <div class="health-headline i18n" data-sl="{html.escape(ic_status['headline'])}" data-en="{html.escape(ic_status['headline_en'])}">{html.escape(ic_status["headline"])}</div>
+          <div class="health-desc i18n" data-sl="{html.escape(ic_status['details'])}" data-en="{html.escape(ic_status['details_en'])}">{html.escape(ic_status["details"])}</div>
+        </div>
+        <div class="health-links">
+          <a href="https://status.impossiblecloud.com/" target="_blank" rel="noopener noreferrer" class="health-link-btn"><span class="i18n" data-sl="Odpri status.impossiblecloud.com" data-en="Open status.impossiblecloud.com">Odpri status.impossiblecloud.com</span> ↗</a>
+        </div>
+      </div>
+      {comps_html}
+      {incidents_html}
+      <div class="health-foot"><span class="i18n" data-sl="Preverjeno ob zadnji osvežitvi:" data-en="Checked at last refresh:">Preverjeno ob zadnji osvežitvi:</span> {html.escape(ic_status["updated"])}</div>
+    """
+
+
+def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict, ic_status: dict, now_utc: datetime) -> str:
     now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%Y ob %H:%M")
     now_local_en = now_utc.astimezone(LOCAL_TZ).strftime("%Y-%m-%d at %H:%M")
     total_count = len(articles)
@@ -847,6 +1043,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     source_count = len(source_stats)
     sources_modal_body = build_sources_html(source_stats)
     m365_panel_html = build_m365_panel_html(m365_status, articles, now_utc)
+    ic_panel_html = build_ic_panel_html(ic_status)
 
     active_alerts = m365_status.get("active_count", 0)
     if m365_status["state"] == "warning":
@@ -861,6 +1058,20 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         m365_btn_cls = "health-unk"
         m365_dot = "❔"
         m365_label = "MS365 Health"
+
+    ic_alerts = ic_status.get("active_count", 0)
+    if ic_status["state"] == "warning":
+        ic_btn_cls = "health-warn"
+        ic_dot = '<span class="dot-warn"></span>'
+        ic_label = f"Impossible Cloud ({max(1, ic_alerts)})"
+    elif ic_status["state"] == "ok":
+        ic_btn_cls = "health-ok"
+        ic_dot = '<span class="dot-ok"></span>'
+        ic_label = "Impossible Cloud: OK (0)"
+    else:
+        ic_btn_cls = "health-unk"
+        ic_dot = "❔"
+        ic_label = "Impossible Cloud"
 
     cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>'
     cyber_shield_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e" aria-hidden="true"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg>'
@@ -1053,8 +1264,15 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       align-items: flex-end;
       gap: 8px;
     }
+    .health-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
     @media (max-width: 720px) {
       .header-right { align-items: flex-start; }
+      .health-row { justify-content: flex-start; }
     }
     .stats {
       display: flex;
@@ -1069,14 +1287,14 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       font-size: 0.83rem;
     }
 
-    /* MS365 Health gumb & panel */
+    /* Health gumbi & panela */
     .health-btn {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
+      gap: 7px;
+      padding: 6px 11px;
       border-radius: 8px;
-      font-size: 0.83rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       border: 1px solid var(--border);
@@ -1158,16 +1376,37 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       border-top: 1px solid var(--border);
     }
     .health-sub ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
-    .health-sub li { margin-bottom: 4px; }
+    .health-sub li { margin-bottom: 6px; }
     .health-sub a { color: var(--text); }
     .health-foot { margin-top: 10px; font-size: 0.78rem; color: var(--muted); }
+    .comp-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .comp-pill {
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .comp-warn {
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fca5a5;
+    }
 
-    /* Kontrole & zavihki */
+    /* Rubrika s kategorijami, filtri in jezikom v tankem okvirčku */
     .controls {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       margin-bottom: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
     }
     .tabs {
       display: flex;
@@ -1178,7 +1417,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: var(--surface);
+      background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       padding: 7px 12px;
@@ -1191,7 +1430,6 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     .tab-btn:hover {
       border-color: var(--accent);
     }
-    /* Aktivna kategorija: modro ozadje + tanek zlat okvir z rahlim efektom */
     .tab-btn.active {
       background: var(--accent);
       border: 1.5px solid #fbbf24;
@@ -1214,9 +1452,11 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       gap: 8px;
       flex-wrap: wrap;
       align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
     }
-    input[type="search"], select {
-      background: var(--surface);
+    .controls input[type="search"], .controls select {
+      background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       padding: 8px 11px;
@@ -1224,9 +1464,9 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       font-size: 0.87rem;
       outline: none;
     }
-    input[type="search"] { width: 220px; }
-    .icon-btn {
-      background: var(--surface);
+    .controls input[type="search"] { width: 220px; }
+    .controls .icon-btn {
+      background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       padding: 8px 11px;
@@ -1235,7 +1475,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       font-size: 0.84rem;
       transition: border-color 0.15s;
     }
-    .icon-btn:hover, .icon-btn.active-btn {
+    .controls .icon-btn:hover, .controls .icon-btn.active-btn {
       border-color: var(--accent);
       color: var(--accent);
     }
@@ -1286,7 +1526,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       background: var(--surface-hover);
     }
 
-    /* Prebrani članki: skrčeni + svetlejši, večji, daljši, centriran PREBRANO */
+    /* Prebrani članki: skrčeni + dobro viden PREBRANO na sredini */
     .card.is-read {
       overflow: hidden;
       padding: 13px 16px;
@@ -1503,7 +1743,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 
     @media (max-width: 600px) {
       .grid { grid-template-columns: 1fr; }
-      input[type="search"] { width: 100%; }
+      .controls input[type="search"] { width: 100%; }
       h1.radar-title { font-size: 1.42rem; }
       .card.is-read::after { font-size: 1.4rem; letter-spacing: 0.28em; }
     }
@@ -1533,14 +1773,23 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
           <div class="stat-box">🔥 <span class="i18n" data-sl="Nujno:" data-en="Urgent:">Nujno:</span> <strong>__URGENT_COUNT__</strong></div>
           <div class="stat-box">🚨 KEV: <strong>__KEV_COUNT__</strong></div>
         </div>
-        <button class="health-btn __M365_BTN_CLASS__" onclick="toggleHealthPanel()" title="MS365 Service Health">
-          __M365_DOT__ <span>__M365_LABEL__</span> ▾
-        </button>
+        <div class="health-row">
+          <button class="health-btn __M365_BTN_CLASS__" onclick="toggleHealthPanel('m365')" title="MS365 Service Health">
+            __M365_DOT__ <span>__M365_LABEL__</span> ▾
+          </button>
+          <button class="health-btn __IC_BTN_CLASS__" onclick="toggleHealthPanel('ic')" title="Impossible Cloud Status">
+            __IC_DOT__ <span>__IC_LABEL__</span> ▾
+          </button>
+        </div>
       </div>
     </header>
 
     <section id="healthPanel" class="health-panel hidden">
       __M365_PANEL_HTML__
+    </section>
+
+    <section id="icHealthPanel" class="health-panel hidden">
+      __IC_PANEL_HTML__
     </section>
 
     <div class="controls">
@@ -1655,8 +1904,16 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       if (briefingOpen) renderBriefing();
     }
 
-    function toggleHealthPanel() {
-      document.getElementById('healthPanel').classList.toggle('hidden');
+    function toggleHealthPanel(which) {
+      const m365 = document.getElementById('healthPanel');
+      const ic = document.getElementById('icHealthPanel');
+      if (which === 'ic') {
+        m365.classList.add('hidden');
+        ic.classList.toggle('hidden');
+      } else {
+        ic.classList.add('hidden');
+        m365.classList.toggle('hidden');
+      }
     }
 
     function openSourcesModal() {
@@ -1807,6 +2064,10 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         .replace("__M365_DOT__", m365_dot)
         .replace("__M365_LABEL__", html.escape(m365_label))
         .replace("__M365_PANEL_HTML__", m365_panel_html)
+        .replace("__IC_BTN_CLASS__", ic_btn_cls)
+        .replace("__IC_DOT__", ic_dot)
+        .replace("__IC_LABEL__", html.escape(ic_label))
+        .replace("__IC_PANEL_HTML__", ic_panel_html)
         .replace("__CARDS_HTML__", cards_joined)
         .replace("__SOURCES_HTML__", sources_modal_body)
     )
@@ -1818,6 +2079,9 @@ def main():
 
     print("Preverjam MS365 Service Health...")
     m365_status = fetch_m365_status(now_utc)
+
+    print("Preverjam Impossible Cloud Status...")
+    ic_status = fetch_impossible_cloud_status(now_utc)
 
     all_articles = []
     source_stats = []
@@ -1847,7 +2111,7 @@ def main():
     print("Generiram ikone in manifest za telefon...")
     generate_pwa_assets(OUTPUT_DIR)
 
-    html_content = build_html(unique_articles, source_stats, m365_status, now_utc)
+    html_content = build_html(unique_articles, source_stats, m365_status, ic_status, now_utc)
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write(html_content)
 
