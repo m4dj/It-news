@@ -21,12 +21,11 @@ HEADERS = {
 COMMON_DEAL_EXCLUDE = [
     "black friday", "cyber monday", "prime day", "save $", "save up to",
     "price drop", "best deals", "gift guide", "giveaway", "discount code",
-    "promo code", "cheapest", "best cases", "hands-on review"
+    "promo code", "cheapest", "best cases", "hands-on review", "apple tv+",
+    "season 2", "trailer", "box office"
 ]
 
-EU_PRIORITY_COUNTRIES = {"SI", "AT", "HR", "IT", "HU", "DE", "CH", "FR", "GB", "NL", "BE", "PL", "CZ", "SK", "ES"}
-
-# Seznam vseh virov (kategorije: critical, windows, m365, android, darkweb, cyber, software)
+# Seznam vseh virov (kategorije: critical, malware, win11, windows, m365, entra, cyber, software, android, iphone)
 FEEDS = [
     # 🔴 Kritična opozorila & uradni viri
     {"name": "SI-CERT", "url": "https://www.cert.si/feed/", "category": "critical", "priority": 10, "max_items": 15},
@@ -36,29 +35,27 @@ FEEDS = [
     {"name": "ZDI Advisories", "url": "https://www.zerodayinitiative.com/rss/published", "category": "critical", "priority": 7, "max_items": 12},
     {"name": "Google TAG", "url": "https://blog.google/threat-analysis-group/rss/", "category": "critical", "priority": 9, "max_items": 10},
 
-    # 🕳️ Dark Web, Uhajanja podatkov & Cybercrime
-    {"name": "DataBreaches.net", "url": "https://www.databreaches.net/feed/", "category": "darkweb", "priority": 10, "max_items": 20},
-    {"name": "The Record", "url": "https://therecord.media/feed/", "category": "darkweb", "priority": 9, "max_items": 18},
-    {"name": "DataBreachToday", "url": "https://ransomware.databreachtoday.com/rssFeeds.php?type=main", "category": "darkweb", "priority": 8, "max_items": 15},
-    {"name": "Security Affairs", "url": "https://securityaffairs.com/feed", "category": "darkweb", "priority": 8, "max_items": 18},
-    {"name": "HackRead", "url": "https://www.hackread.com/feed/", "category": "darkweb", "priority": 8, "max_items": 18},
+    # 🦠 Virus, Malware, Social Apps & Prevare
+    {"name": "ESET WeLiveSecurity", "url": "https://www.welivesecurity.com/en/rss/feed/", "category": "malware", "priority": 9, "max_items": 15},
+    {"name": "Malwarebytes Labs", "url": "https://www.malwarebytes.com/blog/feed/index.xml", "category": "malware", "priority": 9, "max_items": 15},
+    {"name": "Sophos Threat Research", "url": "https://news.sophos.com/en-us/category/threat-research/feed/", "category": "malware", "priority": 8, "max_items": 12},
+    {"name": "Check Point Research", "url": "https://research.checkpoint.com/feed/", "category": "malware", "priority": 8, "max_items": 12},
+    {"name": "Kaspersky Securelist", "url": "https://securelist.com/feed/", "category": "malware", "priority": 8, "max_items": 12},
 
     # 🛡️ Cyber Security novice & analize
     {"name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/feed/", "category": "cyber", "priority": 10, "max_items": 25},
     {"name": "The Hacker News", "url": "https://thehackernews.com/feeds/posts/default", "category": "cyber", "priority": 10, "max_items": 25},
-    {"name": "Infosecurity Mag", "url": "https://www.infosecurity-magazine.com/rss/news/", "category": "cyber", "priority": 9, "max_items": 20},
     {"name": "SANS ISC", "url": "https://isc.sans.edu/rssfeed_full.xml", "category": "cyber", "priority": 9, "max_items": 15},
     {"name": "Krebs on Security", "url": "https://krebsonsecurity.com/feed/", "category": "cyber", "priority": 9, "max_items": 10},
     {"name": "SecurityWeek", "url": "https://www.securityweek.com/feed/", "category": "cyber", "priority": 8, "max_items": 20},
     {"name": "Dark Reading", "url": "https://www.darkreading.com/rss.xml", "category": "cyber", "priority": 7, "max_items": 15},
     {"name": "The Register Sec", "url": "https://www.theregister.com/security/headlines.atom", "category": "cyber", "priority": 8, "max_items": 15},
     {"name": "Ars Technica Sec", "url": "https://feeds.arstechnica.com/arstechnica/security", "category": "cyber", "priority": 8, "max_items": 15},
-    {"name": "Malwarebytes Labs", "url": "https://www.malwarebytes.com/blog/feed/index.xml", "category": "cyber", "priority": 7, "max_items": 12},
     {"name": "Cisco Talos", "url": "https://blog.talosintelligence.com/rss/", "category": "cyber", "priority": 7, "max_items": 10},
     {"name": "Google Security", "url": "https://blog.google/technology/safety-security/rss/", "category": "cyber", "priority": 8, "max_items": 12},
     {"name": "Microsoft Security", "url": "https://www.microsoft.com/en-us/security/blog/feed/", "category": "cyber", "priority": 8, "max_items": 12},
 
-    # 🪟 Windows OS & Patching (vključno z Windows 11)
+    # 🪟 Windows OS & Windows 11 Patching
     {"name": "AskWoody", "url": "https://www.askwoody.com/feed/", "category": "windows", "priority": 10, "max_items": 15},
     {"name": "Windows Latest", "url": "https://www.windowslatest.com/feed/", "category": "windows", "priority": 9, "max_items": 20},
     {"name": "Neowin MS", "url": "https://www.neowin.net/news/rss/microsoft/", "category": "windows", "priority": 8, "max_items": 20},
@@ -84,7 +81,7 @@ FEEDS = [
         "category": "windows",
         "priority": 6,
         "max_items": 25,
-        "include_keywords": ["microsoft", "windows", "sicurezza", "vulnerabilit", "patch", "ransomware", "zero-day", "aggiornament", "edge", "office", "defender", "android"]
+        "include_keywords": ["microsoft", "windows", "sicurezza", "vulnerabilit", "patch", "ransomware", "zero-day", "aggiornament", "edge", "office", "defender", "android", "iphone", "ios"]
     },
 
     # ☁️ Microsoft 365 & Office
@@ -93,6 +90,19 @@ FEEDS = [
     {"name": "O365 Reports", "url": "https://o365reports.com/feed/", "category": "m365", "priority": 8, "max_items": 12},
     {"name": "Petri IT", "url": "https://petri.com/feed/", "category": "m365", "priority": 8, "max_items": 15},
     {"name": "M365 Blog", "url": "https://www.microsoft.com/en-us/microsoft-365/blog/feed/", "category": "m365", "priority": 7, "max_items": 12},
+
+    # 🔐 Microsoft Entra (Identiteta & Dostop)
+    {
+        "name": "MS Entra Blog",
+        "url": "https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=microsoft-entra-blog",
+        "category": "entra",
+        "priority": 10,
+        "max_items": 12
+    },
+
+    # 📦 Nadgradnje programov & sistemi
+    {"name": "gHacks", "url": "https://www.ghacks.net/feed/", "category": "software", "priority": 8, "max_items": 15},
+    {"name": "Neowin Software", "url": "https://www.neowin.net/news/rss/software/", "category": "software", "priority": 7, "max_items": 20},
 
     # 📱 Android & Mobilna varnost
     {
@@ -123,9 +133,32 @@ FEEDS = [
         "exclude_keywords": COMMON_DEAL_EXCLUDE
     },
 
-    # 📦 Nadgradnje programov & sistemi
-    {"name": "gHacks", "url": "https://www.ghacks.net/feed/", "category": "software", "priority": 8, "max_items": 15},
-    {"name": "Neowin Software", "url": "https://www.neowin.net/news/rss/software/", "category": "software", "priority": 7, "max_items": 20},
+    # 🍎 iPhone / iOS & Apple varnost
+    {
+        "name": "9to5Mac",
+        "url": "https://9to5mac.com/feed/",
+        "category": "iphone",
+        "priority": 8,
+        "max_items": 15,
+        "include_keywords": ["iphone", "ios ", "ipados", "security", "patch", "update", "bug", "fix", "zero-day", "safari", "imessage", "app store", "vulnerability", "scam"],
+        "exclude_keywords": COMMON_DEAL_EXCLUDE
+    },
+    {
+        "name": "MacRumors",
+        "url": "https://feeds.macrumors.com/MacRumors-All",
+        "category": "iphone",
+        "priority": 7,
+        "max_items": 15,
+        "include_keywords": ["iphone", "ios ", "ipados", "security", "patch", "update", "bug", "fix", "zero-day", "safari", "psa:", "vulnerability", "malware"],
+        "exclude_keywords": COMMON_DEAL_EXCLUDE
+    },
+    {
+        "name": "Intego Apple Sec",
+        "url": "https://www.intego.com/mac-security-blog/feed/",
+        "category": "iphone",
+        "priority": 9,
+        "max_items": 10
+    },
 ]
 
 # Ključne besede za izračun pomembnosti
@@ -134,18 +167,20 @@ CRITICAL_KEYWORDS = [
     ("rce", 35), ("remote code execution", 35), ("critical", 25), ("kritičn", 35),
     ("emergency", 35), ("out-of-band", 35), ("patch tuesday", 30), ("ransomware", 25),
     ("authentication bypass", 35), ("security bypass", 30), ("privilege escalation", 20),
-    ("ms-defcon", 35), ("bsod", 25), ("boot failure", 30), ("data breach", 24),
-    ("dark web", 20), ("infostealer", 25), ("stealer log", 25), ("leaked", 18),
+    ("ms-defcon", 35), ("bsod", 25), ("boot failure", 30), ("data breach", 20),
     ("backdoor", 30), ("botnet", 20), ("botched", 25), ("warning", 20), ("opozoril", 30),
-    ("outage", 25), ("service degradation", 20), ("known issue", 22), ("breaks ", 20)
+    ("outage", 25), ("service degradation", 20), ("known issue", 22), ("breaks ", 20),
+    ("infostealer", 25), ("stealer", 22), ("trojan", 22), ("phishing", 18), ("smishing", 22)
 ]
 
 PRODUCT_KEYWORDS = [
     ("windows 11", 18), ("24h2", 14), ("25h2", 14), ("26h1", 14), ("kb50", 14),
     ("windows 10", 12), ("windows server", 18), ("defender", 15),
-    ("microsoft 365", 16), ("office 365", 16), ("entra", 16), ("exchange", 20),
+    ("microsoft 365", 16), ("office 365", 16), ("entra", 18), ("exchange", 20),
     ("teams", 12), ("intune", 15), ("sharepoint", 18), ("outlook", 14), ("onedrive", 12),
+    ("whatsapp", 20), ("viber", 22), ("messenger", 18), ("telegram", 16), ("facebook", 14), ("instagram", 14),
     ("android", 14), ("play protect", 18), ("play store", 14), ("one ui", 12), ("pixel", 10),
+    ("iphone", 14), ("ios ", 14), ("safari", 14), ("webkit", 18),
     ("chrome", 15), ("edge", 12), ("firefox", 14), ("7-zip", 18), ("winrar", 18), ("vlc", 12),
     ("fortinet", 20), ("fortigate", 20), ("cisco", 18), ("citrix", 20), ("vmware", 18),
     ("ivanti", 20), ("palo alto", 18), ("mikrotik", 20), ("openssh", 20), ("openssl", 20),
@@ -175,32 +210,134 @@ def extract_cves_and_kbs(text: str) -> list[str]:
 def normalize_title(title: str) -> str:
     t = title.lower()
     t = re.sub(r"[^a-z0-9čšž\s]", " ", t)
-    stopwords = {"the", "a", "an", "in", "on", "of", "for", "to", "and", "with", "is", "are", "how", "new", "microsoft", "windows", "android", "update", "flaw", "vulnerability"}
+    stopwords = {"the", "a", "an", "in", "on", "of", "for", "to", "and", "with", "is", "are", "how", "new", "microsoft", "windows", "android", "iphone", "apple", "update", "flaw", "vulnerability"}
     words = [w for w in t.split() if w not in stopwords and len(w) > 2]
     return " ".join(words)
 
 
 def assign_extra_categories(art: dict):
+    title_low = art["title"].lower()
     text = f"{art['title']} {art['summary']}".lower()
     cats = {art["category"]}
 
-    # Windows (vključno z Windows 11, popravki in bugi)
-    if any(k in text for k in ["windows 11", "win11", "windows 10", "windows server", "24h2", "25h2", "26h1", "patch tuesday", "winre", "bitlocker", "kb50"]):
+    # Windows 11 (popravki, novosti, bugi)
+    win11_markers = ["windows 11", "win11", "24h2", "25h2", "26h1", "copilot+ pc"]
+    if any(k in text for k in win11_markers) or ("patch tuesday" in text and "windows" in text):
+        cats.add("win11")
         cats.add("windows")
+        if any(k in title_low for k in ["windows 11", "win11", "24h2", "25h2", "26h1"]) and art["category"] in ("windows", "software"):
+            art["category"] = "win11"
+
+    # Windows splošno
+    if any(k in text for k in ["windows 10", "windows server", "patch tuesday", "winre", "bitlocker"]):
+        cats.add("windows")
+
+    # Microsoft 365
+    if any(k in text for k in ["microsoft 365", "office 365", "m365", "exchange online", "microsoft teams", "sharepoint", "intune", "purview", "copilot", "onedrive"]):
+        cats.add("m365")
+
+    # Microsoft Entra
+    if any(k in text for k in ["entra id", "microsoft entra", "azure ad", "conditional access", "global secure access", "identity protection"]):
+        cats.add("entra")
+        cats.add("m365")
+        if any(k in title_low for k in ["entra", "azure ad"]) and art["category"] in ("m365", "cyber"):
+            art["category"] = "entra"
+
+    # Virus & Malware / Social Apps & Scams
+    malware_markers = [
+        "malware", "ransomware", "trojan", "stealer", "infostealer", "spyware",
+        "botnet", "phishing", "smishing", "whatsapp", "viber", "messenger",
+        "telegram", "instagram", "facebook", "tiktok", "prevara", "zlonamern",
+        "scam", "virus", "worm", "backdoor", "loader", "rat "
+    ]
+    if any(k in text for k in malware_markers):
+        cats.add("malware")
+        if any(k in title_low for k in ["whatsapp", "viber", "messenger", "malware", "ransomware", "trojan", "stealer", "phishing", "smishing", "scam"]) and art["category"] == "cyber":
+            art["category"] = "malware"
 
     # Android
     if any(k in text for k in ["android", "play store", "play protect", "one ui", "google pixel", "apk malware"]):
         cats.add("android")
 
-    # Microsoft 365
-    if any(k in text for k in ["microsoft 365", "office 365", "m365", "entra id", "exchange online", "microsoft teams", "sharepoint", "intune", "purview", "copilot", "onedrive"]):
-        cats.add("m365")
-
-    # Dark Web & Uhajanja podatkov
-    if any(k in text for k in ["dark web", "darkweb", "data breach", "leak site", "leaked", "ransomware", "infostealer", "stealer log", "extortion", "hacker forum", "cybercrime", "stolen data", "uhajanje"]):
-        cats.add("darkweb")
+    # iPhone / iOS
+    if any(k in text for k in ["iphone", "ios ", "ipados", "webkit", "imessage", "apple zero-day", "app store"]):
+        cats.add("iphone")
 
     art["categories"] = cats
+
+
+def fetch_m365_status(now_utc: datetime) -> dict:
+    """Preveri javni Microsoft 365 status na status.cloud.microsoft."""
+    result = {
+        "state": "unknown",  # ok | warning | unknown
+        "headline": "Statusa ni bilo mogoče preveriti",
+        "details": "Kliknite spodnjo povezavo za ročni vpogled v Microsoft Service Health.",
+        "updated": "neznano",
+        "incidents": [],
+    }
+    cutoff_48h = now_utc - timedelta(hours=48)
+    found_items = []
+
+    # 1. Poskusimo JSON endpoint
+    try:
+        r = requests.get("https://status.cloud.microsoft/api/posts/mac", headers=HEADERS, timeout=12)
+        if r.status_code == 200:
+            data = r.json()
+            result["state"] = "ok"
+            items = data if isinstance(data, list) else ([data] if isinstance(data, dict) and data else [])
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                title = item.get("Title") or item.get("title") or item.get("Id") or "Microsoft 365 obvestilo"
+                msg = item.get("Message") or item.get("message") or item.get("Status") or item.get("description") or ""
+                if title or msg:
+                    found_items.append({"title": clean_html(str(title)), "summary": clean_html(str(msg)), "time": "nedavno"})
+    except Exception as e:
+        print(f"[OPOZORILO] MS365 JSON status: {e}")
+
+    # 2. Preverimo še uradni RSS feed na status.cloud.microsoft
+    try:
+        r_rss = requests.get("https://status.cloud.microsoft/api/feed/mac", headers=HEADERS, timeout=12)
+        if r_rss.status_code == 200:
+            if result["state"] == "unknown":
+                result["state"] = "ok"
+            parsed = feedparser.parse(r_rss.content)
+            for entry in parsed.entries[:5]:
+                t_struct = entry.get("published_parsed") or entry.get("updated_parsed")
+                if not t_struct:
+                    continue
+                dt = datetime(*t_struct[:6], tzinfo=timezone.utc)
+                if dt >= cutoff_48h:
+                    title = clean_html(entry.get("title", "Microsoft 365 Status"))
+                    desc = clean_html(entry.get("summary") or entry.get("description") or "")
+                    dt_str = dt.astimezone(LOCAL_TZ).strftime("%d.%m. %H:%M")
+                    found_items.append({"title": title, "summary": desc, "time": dt_str})
+    except Exception as e:
+        print(f"[OPOZORILO] MS365 RSS status: {e}")
+
+    # Analiza ali je incident aktiven ali razrešen
+    if found_items:
+        active_items = []
+        for it in found_items:
+            blob = f"{it['title']} {it['summary']}".lower()
+            is_resolved = any(w in blob for w in ["resolved", "restored", "all products are operational", "mitigated", "completed"])
+            if not is_resolved:
+                active_items.append(it)
+
+        result["incidents"] = found_items[:4]
+        if active_items:
+            result["state"] = "warning"
+            result["headline"] = active_items[0]["title"]
+            result["details"] = active_items[0]["summary"] or "Zaznana aktivna motnja storitev Microsoft 365."
+        elif result["state"] == "ok":
+            result["headline"] = "Vse storitve delujejo normalno"
+            result["details"] = f"Nedavni razrešeni zapisi: {found_items[0]['title']}"
+    elif result["state"] == "ok":
+        result["headline"] = "Vse storitve delujejo normalno"
+        result["details"] = "Na javnem portalu status.cloud.microsoft trenutno ni aktivnih globalnih izpadov."
+
+    result["updated"] = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%Y ob %H:%M")
+    return result
 
 
 def fetch_cisa_kev(cutoff_dt: datetime) -> tuple[list[dict], bool]:
@@ -249,83 +386,6 @@ def fetch_cisa_kev(cutoff_dt: datetime) -> tuple[list[dict], bool]:
             articles.append(art)
     except Exception as e:
         print(f"[OPOZORILO] Napaka pri CISA KEV: {e}")
-    return articles, ok
-
-
-def fetch_ransomware_live(cutoff_dt: datetime) -> tuple[list[dict], bool]:
-    url = "https://api.ransomware.live/v2/recentvictims"
-    articles = []
-    ok = False
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=20)
-        resp.raise_for_status()
-        data = resp.json()
-        ok = True
-        if not isinstance(data, list):
-            return [], False
-
-        candidates = []
-        for v in data:
-            victim = (v.get("victim") or v.get("post_title") or "").strip()
-            group = (v.get("group") or v.get("group_name") or "neznana").strip()
-            date_raw = (v.get("discovered") or v.get("attackdate") or "").strip()
-            if not victim or len(date_raw) < 10:
-                continue
-            try:
-                dt = datetime.strptime(date_raw[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
-            except ValueError:
-                continue
-            if dt < cutoff_dt:
-                continue
-
-            country = (v.get("country") or "").upper()
-            website = (v.get("website") or "").strip()
-            infostealer = v.get("infostealer") or {}
-            press = v.get("press") or []
-
-            relevance = 0
-            if country == "SI":
-                relevance += 100
-            elif country in EU_PRIORITY_COUNTRIES:
-                relevance += 40
-            if infostealer:
-                relevance += 20
-            if press:
-                relevance += 15
-
-            c_label = f" [{country}]" if country else ""
-            title = f"[Dark Web Leak] Skupina {group} objavila žrtev: {victim}{c_label}"
-            parts = [f"Izsiljevalska skupina '{group}' je na svoji dark web strani objavila zahtevek za {victim}."]
-            if website:
-                parts.append(f"Domena: {website}.")
-            if infostealer:
-                parts.append("Najdena povezava s krajo gesel (infostealer).")
-            summary = clean_html(" ".join(parts))
-
-            link = v.get("permalink") or "https://www.ransomware.live/"
-            base_score = 45 + (30 if country == "SI" else (15 if country in EU_PRIORITY_COUNTRIES else 0))
-
-            candidates.append((relevance, dt, {
-                "title": title,
-                "link": link,
-                "summary": summary,
-                "published": dt,
-                "source": "Ransomware.live",
-                "category": "darkweb",
-                "categories": {"darkweb"},
-                "priority": 7,
-                "tags": [country] if country else [],
-                "also_reported": [],
-                "score": base_score,
-            }))
-
-        candidates.sort(key=lambda x: (x[0], x[1]), reverse=True)
-        for _, _, art in candidates[:12]:
-            assign_extra_categories(art)
-            articles.append(art)
-
-    except Exception as e:
-        print(f"[OPOZORILO] Napaka pri Ransomware.live: {e}")
     return articles, ok
 
 
@@ -474,12 +534,14 @@ def format_time_ago(dt: datetime, now_utc: datetime) -> str:
 def build_sources_html(source_stats: list[dict]) -> str:
     cat_names = {
         "critical": "🔴 Kritična varnost & Opozorila",
-        "darkweb": "🕳️ Dark Web & Uhajanja podatkov",
-        "cyber": "🛡️ Cyber Security & Analize",
-        "windows": "🪟 Windows & Patching",
+        "malware": "🦠 Virus, Malware & Prevare",
+        "windows": "🪟 Windows & Windows 11",
         "m365": "☁️ Microsoft 365 & Office",
-        "android": "📱 Android & Mobilna varnost",
+        "entra": "🔐 Microsoft Entra",
+        "cyber": "🛡️ Cyber Security & Analize",
         "software": "📦 Programi & Posodobitve",
+        "android": "📱 Android",
+        "iphone": "🍎 iPhone / iOS",
     }
     groups = {}
     for s in source_stats:
@@ -501,13 +563,79 @@ def build_sources_html(source_stats: list[dict]) -> str:
     return "\n".join(blocks)
 
 
-def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime) -> str:
+def build_m365_panel_html(m365_status: dict, articles: list[dict], now_utc: datetime) -> str:
+    cutoff_48h = now_utc - timedelta(hours=48)
+    outage_news = [
+        a for a in articles
+        if "m365" in a["categories"]
+        and a["published"] >= cutoff_48h
+        and any(k in f"{a['title']} {a['summary']}".lower() for k in ["outage", "down", "service health", "degradation", "incident", "unavailable"])
+    ][:3]
+
+    # Če novice poročajo o svežem izpadu M365 v zadnjih 24h, dvignemo opozorilo tudi če status page zamuja
+    recent_24h_outage = any(a["published"] >= (now_utc - timedelta(hours=24)) for a in outage_news)
+    if m365_status["state"] == "ok" and recent_24h_outage:
+        m365_status["state"] = "warning"
+        m365_status["headline"] = "Poročila o možnih motnjah M365"
+        m365_status["details"] = outage_news[0]["title"]
+
+    incidents_html = ""
+    if m365_status["incidents"]:
+        lis = "".join(
+            f'<li><strong>{html.escape(i["title"])}</strong> ({html.escape(i["time"])}): {html.escape(i["summary"])}</li>'
+            for i in m365_status["incidents"]
+        )
+        incidents_html = f'<div class="health-sub"><strong>Zadnji zapisi s status.cloud.microsoft:</strong><ul>{lis}</ul></div>'
+
+    news_html = ""
+    if outage_news:
+        n_lis = "".join(
+            f'<li><a href="{html.escape(a["link"])}" target="_blank" rel="noopener noreferrer">{html.escape(a["title"])}</a> <span class="muted">({html.escape(a["source"])})</span></li>'
+            for a in outage_news
+        )
+        news_html = f'<div class="health-sub"><strong>Novice o izpadih M365 (zadnjih 48h):</strong><ul>{n_lis}</ul></div>'
+
+    return f"""
+      <div class="health-top">
+        <div>
+          <div class="health-headline">{html.escape(m365_status["headline"])}</div>
+          <div class="health-desc">{html.escape(m365_status["details"])}</div>
+        </div>
+        <div class="health-links">
+          <a href="https://status.cloud.microsoft/m365/" target="_blank" rel="noopener noreferrer" class="health-link-btn">Odpri status.cloud.microsoft ↗</a>
+          <a href="https://azure.status.microsoft/" target="_blank" rel="noopener noreferrer" class="health-link-btn">Azure Status ↗</a>
+        </div>
+      </div>
+      {incidents_html}
+      {news_html}
+      <div class="health-foot">Preverjeno ob zadnji osvežitvi: {html.escape(m365_status["updated"])}</div>
+    """
+
+
+def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict, now_utc: datetime) -> str:
     now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%Y ob %H:%M")
     total_count = len(articles)
     urgent_count = sum(1 for a in articles if a["score"] >= 75)
     kev_count = sum(1 for a in articles if a["source"] == "CISA KEV")
     source_count = len(source_stats)
     sources_modal_body = build_sources_html(source_stats)
+    m365_panel_html = build_m365_panel_html(m365_status, articles, now_utc)
+
+    if m365_status["state"] == "warning":
+        m365_btn_cls = "health-warn"
+        m365_dot = "⚠️"
+        m365_label = f"MS365 Health: {m365_status['headline'][:34]}..." if len(m365_status["headline"]) > 34 else f"MS365 Health: {m365_status['headline']}"
+    elif m365_status["state"] == "ok":
+        m365_btn_cls = "health-ok"
+        m365_dot = '<span class="dot-ok"></span>'
+        m365_label = "MS365 Health: OK"
+    else:
+        m365_btn_cls = "health-unk"
+        m365_dot = "❔"
+        m365_label = "MS365 Health"
+
+    cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>'
+    cyber_shield_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e" aria-hidden="true"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg>'
 
     cards_html = []
     for art in articles:
@@ -525,12 +653,15 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
 
         cat_labels = {
             "critical": ("🔴 Varnostno opozorilo", "cat-critical"),
-            "darkweb": ("🕳️ Dark Web & Leaks", "cat-darkweb"),
+            "malware": ("🦠 Virus & Malware", "cat-malware"),
+            "win11": ("🪟 Windows 11", "cat-win11"),
             "windows": ("🪟 Windows & Patching", "cat-windows"),
-            "m365": ("☁️ Microsoft 365", "cat-m365"),
-            "android": ("📱 Android", "cat-android"),
+            "m365": (f"{cloud_svg} Microsoft 365", "cat-m365"),
+            "entra": ("🔐 MS Entra", "cat-entra"),
+            "cyber": (f"{cyber_shield_svg} Cyber Security", "cat-cyber"),
             "software": ("📦 Programi", "cat-software"),
-            "cyber": ("🛡️ Cyber Security", "cat-cyber"),
+            "android": ("📱 Android", "cat-android"),
+            "iphone": ("🍎 iPhone", "cat-iphone"),
         }
         cat_text, cat_cls = cat_labels.get(cat, ("📰 Novice", "cat-cyber"))
 
@@ -548,7 +679,7 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
         source_esc = html.escape(art["source"])
 
         cards_html.append(f"""
-        <article class="card" data-categories="{cats_str}" data-score="{score}" data-ts="{ts}" data-url="{link_esc}">
+        <article class="card" data-categories="{cats_str}" data-score="{score}" data-ts="{ts}" data-url="{link_esc}" data-title="{title_esc}" data-source="{source_esc}" data-summary="{summary_esc}">
           <div class="card-meta">
             <span class="cat-pill {cat_cls}">{cat_text}</span>
             <span class="source">{source_esc}</span>
@@ -608,7 +739,7 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       line-height: 1.5;
     }
     .container {
-      max-width: 1180px;
+      max-width: 1200px;
       margin: 0 auto;
       padding: 20px 16px 60px;
     }
@@ -618,9 +749,9 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       justify-content: space-between;
       align-items: center;
       gap: 14px;
-      padding-bottom: 18px;
+      padding-bottom: 16px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .brand {
       display: flex;
@@ -652,14 +783,8 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       animation: shieldPulse 2.8s ease-in-out infinite;
     }
     @keyframes shieldPulse {
-      0%, 100% {
-        transform: scale(1);
-        filter: drop-shadow(0 0 6px rgba(34, 197, 94, 0.45));
-      }
-      50% {
-        transform: scale(1.07);
-        filter: drop-shadow(0 0 14px rgba(74, 222, 128, 0.9));
-      }
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(34, 197, 94, 0.45)); }
+      50% { transform: scale(1.07); filter: drop-shadow(0 0 14px rgba(74, 222, 128, 0.9)); }
     }
     @keyframes radarRipple {
       0% { transform: scale(0.85); opacity: 0.85; }
@@ -684,28 +809,102 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
     }
     .subtitle {
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.87rem;
       margin-top: 2px;
+    }
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
     }
     .stats {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .stat-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 6px 12px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+    }
+
+    /* MS365 Health gumb & panel */
+    .health-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
       border-radius: 8px;
       font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: 0.15s;
     }
-    .controls {
+    .health-btn.health-ok { border-color: rgba(34, 197, 94, 0.45); }
+    .health-btn.health-warn {
+      border-color: rgba(245, 158, 11, 0.7);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+      animation: urgentGlow 2.2s ease-in-out infinite;
+    }
+    .dot-ok {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      display: inline-block;
+    }
+    .health-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+    }
+    .health-top {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
       justify-content: space-between;
-      margin-bottom: 20px;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .health-headline { font-weight: 700; font-size: 0.98rem; margin-bottom: 4px; }
+    .health-desc { color: var(--muted); }
+    .health-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .health-link-btn {
+      text-decoration: none;
+      color: var(--accent);
+      border: 1px solid rgba(59,130,246,0.35);
+      background: rgba(59,130,246,0.1);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 0.81rem;
+      font-weight: 600;
+    }
+    .health-sub {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .health-sub ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+    .health-sub li { margin-bottom: 4px; }
+    .health-sub a { color: var(--text); }
+    .health-foot { margin-top: 10px; font-size: 0.78rem; color: var(--muted); }
+
+    /* Kontrole & zavihki */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
     }
     .tabs {
       display: flex;
@@ -713,13 +912,16 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       gap: 7px;
     }
     .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       padding: 7px 12px;
       border-radius: 999px;
       cursor: pointer;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 500;
       transition: 0.15s;
     }
@@ -727,6 +929,12 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
+    }
+    .ico-svg {
+      width: 14px;
+      height: 14px;
+      vertical-align: -2px;
+      flex-shrink: 0;
     }
     .right-controls {
       display: flex;
@@ -740,10 +948,10 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       border: 1px solid var(--border);
       padding: 8px 11px;
       border-radius: 8px;
-      font-size: 0.88rem;
+      font-size: 0.87rem;
       outline: none;
     }
-    input[type="search"] { width: 210px; }
+    input[type="search"] { width: 220px; }
     .icon-btn {
       background: var(--surface);
       color: var(--text);
@@ -754,15 +962,43 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       font-size: 0.84rem;
       transition: border-color 0.15s;
     }
-    .icon-btn:hover {
+    .icon-btn:hover, .icon-btn.active-btn {
       border-color: var(--accent);
+      color: var(--accent);
     }
+
+    /* Povzetek box */
+    .briefing-box {
+      background: linear-gradient(180deg, rgba(59,130,246,0.09), rgba(16,185,129,0.05));
+      border: 1px solid rgba(59,130,246,0.4);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .briefing-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .briefing-head h3 { margin: 0; font-size: 1rem; }
+    .briefing-meta { font-size: 0.83rem; color: var(--muted); margin-bottom: 10px; }
+    .briefing-list { margin: 0; padding-left: 20px; }
+    .briefing-list li { margin-bottom: 8px; font-size: 0.89rem; }
+    .briefing-list a { color: var(--text); font-weight: 600; text-decoration: none; }
+    .briefing-list a:hover { color: var(--accent); text-decoration: underline; }
+    .briefing-src { font-size: 0.8rem; color: var(--muted); margin-left: 6px; }
+    .briefing-sum { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+
+    /* Mreža & kartice */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
       gap: 14px;
     }
     .card {
+      position: relative;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -776,9 +1012,44 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       border-color: var(--accent);
       background: var(--surface-hover);
     }
+
+    /* Prebrani članki: skrčeni + poševni vodni žig PREBRANO */
     .card.is-read {
-      opacity: 0.48;
+      overflow: hidden;
+      opacity: 0.6;
+      padding: 11px 16px;
+      border-style: dashed;
+      justify-content: center;
     }
+    .card.is-read .card-summary,
+    .card.is-read .card-footer {
+      display: none;
+    }
+    .card.is-read .card-meta {
+      margin-bottom: 5px;
+    }
+    .card.is-read .card-title {
+      margin-bottom: 0;
+      font-size: 0.93rem;
+      position: relative;
+      z-index: 2;
+    }
+    .card.is-read::after {
+      content: "PREBRANO";
+      position: absolute;
+      top: 52%;
+      right: 16px;
+      transform: translateY(-50%) rotate(-10deg);
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+      opacity: 0.18;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+
     .card-meta {
       display: flex;
       flex-wrap: wrap;
@@ -787,20 +1058,30 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       font-size: 0.78rem;
       color: var(--muted);
       margin-bottom: 8px;
+      position: relative;
+      z-index: 2;
     }
     .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       padding: 2px 8px;
       border-radius: 6px;
       font-weight: 600;
       font-size: 0.74rem;
     }
     .cat-critical { background: rgba(239,68,68,0.16); color: #f87171; }
-    .cat-darkweb { background: rgba(244,63,94,0.18); color: #fb7185; border: 1px solid rgba(244,63,94,0.3); }
-    .cat-windows { background: rgba(14,165,233,0.16); color: #38bdf8; }
-    .cat-m365 { background: rgba(99,102,241,0.18); color: #818cf8; }
-    .cat-android { background: rgba(34,197,94,0.16); color: #4ade80; }
+    .cat-malware { background: rgba(244,63,94,0.16); color: #fb7185; }
+    .cat-win11 { background: rgba(56,189,248,0.18); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); }
+    .cat-windows { background: rgba(14,165,233,0.14); color: #60a5fa; }
+    .cat-m365 { background: rgba(56,189,248,0.14); color: #7dd3fc; }
+    .cat-entra { background: rgba(99,102,241,0.18); color: #818cf8; }
+    .cat-cyber { background: rgba(34,197,94,0.14); color: #4ade80; }
     .cat-software { background: rgba(20,184,166,0.16); color: #2dd4bf; }
-    .cat-cyber { background: rgba(168,85,247,0.16); color: #c084fc; }
+    .cat-android { background: rgba(34,197,94,0.14); color: #86efac; }
+    .cat-iphone { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+    body.light .cat-iphone { color: #334155; }
+
     .source { font-weight: 600; color: var(--text); }
     .badge {
       padding: 2px 7px;
@@ -809,11 +1090,20 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       font-size: 0.72rem;
       margin-left: auto;
     }
-    .badge-urgent { background: var(--urgent); color: #fff; }
+    .badge-urgent {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #fff;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+      animation: urgentGlow 2s ease-in-out infinite;
+    }
+    @keyframes urgentGlow {
+      0%, 100% { box-shadow: 0 0 5px rgba(239, 68, 68, 0.45); transform: scale(1); }
+      50% { box-shadow: 0 0 13px rgba(248, 113, 113, 0.9); transform: scale(1.04); }
+    }
     .badge-imp { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
     .card-title {
       margin: 0 0 8px;
-      font-size: 1.03rem;
+      font-size: 1.02rem;
       line-height: 1.35;
     }
     .card-title a {
@@ -858,6 +1148,7 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       font-weight: 500;
     }
     .hidden { display: none !important; }
+    .muted { color: var(--muted); }
 
     /* Modal za vire */
     .modal-backdrop {
@@ -875,7 +1166,7 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      max-width: 800px;
+      max-width: 820px;
       width: 100%;
       max-height: 82vh;
       display: flex;
@@ -951,26 +1242,38 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
           <div class="subtitle">Zadnja osvežitev: <strong>__NOW_LOCAL__</strong></div>
         </div>
       </div>
-      <div class="stats">
-        <div class="stat-box">👁️ Prikazano: <strong id="visibleCount">__TOTAL_COUNT__</strong> / __TOTAL_COUNT__</div>
-        <div class="stat-box">🔥 Nujno: <strong>__URGENT_COUNT__</strong></div>
-        <div class="stat-box">🚨 CISA KEV: <strong>__KEV_COUNT__</strong></div>
+      <div class="header-right">
+        <button class="health-btn __M365_BTN_CLASS__" onclick="toggleHealthPanel()" title="Klikni za podrobnosti stanja Microsoft 365">
+          __M365_DOT__ <span>__M365_LABEL__</span> ▾
+        </button>
+        <div class="stats">
+          <div class="stat-box">👁️ <strong id="visibleCount">__TOTAL_COUNT__</strong> / __TOTAL_COUNT__</div>
+          <div class="stat-box">🔥 Nujno: <strong>__URGENT_COUNT__</strong></div>
+          <div class="stat-box">🚨 KEV: <strong>__KEV_COUNT__</strong></div>
+        </div>
       </div>
     </header>
 
+    <section id="healthPanel" class="health-panel hidden">
+      __M365_PANEL_HTML__
+    </section>
+
     <div class="controls">
       <div class="tabs">
-        <button class="tab-btn active" onclick="setCategory('all', this)">Vse</button>
-        <button class="tab-btn" onclick="setCategory('critical', this)">🔴 Kritično</button>
-        <button class="tab-btn" onclick="setCategory('windows', this)">🪟 Windows</button>
-        <button class="tab-btn" onclick="setCategory('m365', this)">☁️ M365</button>
-        <button class="tab-btn" onclick="setCategory('android', this)">📱 Android</button>
-        <button class="tab-btn" onclick="setCategory('darkweb', this)">🕳️ Dark Web &amp; Leaks</button>
-        <button class="tab-btn" onclick="setCategory('cyber', this)">🛡️ Cyber</button>
-        <button class="tab-btn" onclick="setCategory('software', this)">📦 Programi</button>
+        <button class="tab-btn active" onclick="setCategory('all', this, 'Vse kategorije')">Vse</button>
+        <button class="tab-btn" onclick="setCategory('critical', this, '🔴 Kritično')">🔴 Kritično</button>
+        <button class="tab-btn" onclick="setCategory('malware', this, '🦠 Virus & Malware')">🦠 Virus &amp; Malware</button>
+        <button class="tab-btn" onclick="setCategory('win11', this, '🪟 Windows 11')">🪟 Windows 11</button>
+        <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows')">🪟 Windows</button>
+        <button class="tab-btn" onclick="setCategory('m365', this, '☁️ Microsoft 365')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg> M365</button>
+        <button class="tab-btn" onclick="setCategory('entra', this, '🔐 MS Entra')">🔐 MS Entra</button>
+        <button class="tab-btn" onclick="setCategory('cyber', this, '🛡️ Cyber Security')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg> Cyber</button>
+        <button class="tab-btn" onclick="setCategory('software', this, '📦 Programi')">📦 Programi</button>
+        <button class="tab-btn" onclick="setCategory('android', this, '📱 Android')">📱 Android</button>
+        <button class="tab-btn" onclick="setCategory('iphone', this, '🍎 iPhone')">🍎 iPhone</button>
       </div>
       <div class="right-controls">
-        <input type="search" id="searchInput" placeholder="Išči (npr. Windows, leak, CVE)..." oninput="applyFilters()">
+        <input type="search" id="searchInput" placeholder="Išči (npr. Viber, Entra, iOS, CVE)..." oninput="applyFilters()">
         <select id="daysSelect" onchange="applyFilters()" title="Časovno obdobje">
           <option value="7">Zadnjih 7 dni</option>
           <option value="3">Zadnje 3 dni</option>
@@ -980,11 +1283,14 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
           <option value="score">Po pomembnosti</option>
           <option value="date">Najnovejše najprej</option>
         </select>
+        <button class="icon-btn" id="briefingBtn" onclick="toggleBriefing()" title="Hitri povzetek trenutne kategorije">📋 Povzetek</button>
         <button class="icon-btn" id="hideReadBtn" onclick="toggleHideRead()">Skrij prebrane</button>
         <button class="icon-btn" onclick="openSourcesModal()" title="Prikaži aktivne vire">📡 Viri (__SOURCE_COUNT__)</button>
         <button class="icon-btn" onclick="toggleTheme()" title="Preklopi temo">🌓</button>
       </div>
     </div>
+
+    <section id="briefingBox" class="briefing-box hidden"></section>
 
     <main class="grid" id="newsGrid">
       __CARDS_HTML__
@@ -1006,7 +1312,9 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
 
   <script>
     let currentCategory = 'all';
+    let currentCategoryLabel = 'Vse kategorije';
     let hideRead = false;
+    let briefingOpen = false;
     const READ_KEY = 'cyber_radar_read_urls';
     let readUrls = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
 
@@ -1024,6 +1332,10 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
     function toggleTheme() {
       document.body.classList.toggle('light');
       localStorage.setItem('cyber_radar_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    }
+
+    function toggleHealthPanel() {
+      document.getElementById('healthPanel').classList.toggle('hidden');
     }
 
     function openSourcesModal() {
@@ -1055,11 +1367,60 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
       applyFilters();
     }
 
-    function setCategory(cat, btn) {
+    function setCategory(cat, btn, label) {
       currentCategory = cat;
+      currentCategoryLabel = label;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       applyFilters();
+    }
+
+    function toggleBriefing() {
+      briefingOpen = !briefingOpen;
+      document.getElementById('briefingBtn').classList.toggle('active-btn', briefingOpen);
+      const box = document.getElementById('briefingBox');
+      box.classList.toggle('hidden', !briefingOpen);
+      if (briefingOpen) renderBriefing();
+    }
+
+    function escHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function renderBriefing() {
+      const box = document.getElementById('briefingBox');
+      const daysTxt = document.getElementById('daysSelect').selectedOptions[0].text;
+      const visibleCards = allCards.filter(c => !c.classList.contains('hidden'));
+      const topCards = [...visibleCards].sort((a, b) => Number(b.dataset.score) - Number(a.dataset.score)).slice(0, 5);
+      const urgentInCat = visibleCards.filter(c => Number(c.dataset.score) >= 75).length;
+
+      if (topCards.length === 0) {
+        box.innerHTML = `<div class="briefing-head"><h3>📋 Povzetek: ${escHtml(currentCategoryLabel)}</h3><button class="modal-close" onclick="toggleBriefing()">✕</button></div><p class="muted">V tem filtru trenutno ni novic za povzetek.</p>`;
+        return;
+      }
+
+      const itemsHtml = topCards.map(c => {
+        const title = escHtml(c.dataset.title);
+        const url = escHtml(c.dataset.url);
+        const src = escHtml(c.dataset.source);
+        const sum = escHtml(c.dataset.summary);
+        const score = Number(c.dataset.score);
+        const icon = score >= 90 ? '🔥 ' : (score >= 60 ? '⚡ ' : '');
+        return `<li>
+          ${icon}<a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>
+          <span class="briefing-src">(${src})</span>
+          <div class="briefing-sum">${sum}</div>
+        </li>`;
+      }).join('');
+
+      box.innerHTML = `
+        <div class="briefing-head">
+          <h3>📋 Najpomembnejše v rubriki: ${escHtml(currentCategoryLabel)}</h3>
+          <button class="modal-close" onclick="toggleBriefing()">✕</button>
+        </div>
+        <div class="briefing-meta">Obdobje: <strong>${escHtml(daysTxt)}</strong> • Skupaj novic: <strong>${visibleCards.length}</strong> • Visoke prioritete: <strong>${urgentInCat}</strong> • Spodaj je Top ${topCards.length} povzetkov:</div>
+        <ol class="briefing-list">${itemsHtml}</ol>
+      `;
     }
 
     function applyFilters() {
@@ -1081,6 +1442,7 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
         if (show) visible++;
       });
       document.getElementById('visibleCount').textContent = visible;
+      if (briefingOpen) renderBriefing();
     }
 
     function sortCards() {
@@ -1108,6 +1470,10 @@ def build_html(articles: list[dict], source_stats: list[dict], now_utc: datetime
         .replace("__URGENT_COUNT__", str(urgent_count))
         .replace("__KEV_COUNT__", str(kev_count))
         .replace("__SOURCE_COUNT__", str(source_count))
+        .replace("__M365_BTN_CLASS__", m365_btn_cls)
+        .replace("__M365_DOT__", m365_dot)
+        .replace("__M365_LABEL__", html.escape(m365_label))
+        .replace("__M365_PANEL_HTML__", m365_panel_html)
         .replace("__CARDS_HTML__", cards_joined)
         .replace("__SOURCES_HTML__", sources_modal_body)
     )
@@ -1117,6 +1483,9 @@ def main():
     now_utc = datetime.now(timezone.utc)
     cutoff_dt = now_utc - timedelta(days=DAYS_BACK)
 
+    print("Preverjam MS365 Service Health...")
+    m365_status = fetch_m365_status(now_utc)
+
     all_articles = []
     source_stats = []
 
@@ -1124,11 +1493,6 @@ def main():
     kev_items, kev_ok = fetch_cisa_kev(cutoff_dt)
     all_articles.extend(kev_items)
     source_stats.append({"name": "CISA KEV", "category": "critical", "count": len(kev_items), "ok": kev_ok})
-
-    print("Pridobivam Ransomware.live...")
-    rl_items, rl_ok = fetch_ransomware_live(cutoff_dt)
-    all_articles.extend(rl_items)
-    source_stats.append({"name": "Ransomware.live", "category": "darkweb", "count": len(rl_items), "ok": rl_ok})
 
     for cfg in FEEDS:
         print(f"Pridobivam {cfg['name']}...")
@@ -1147,7 +1511,7 @@ def main():
     print(f"Po odstranitvi dvojnikov: {len(unique_articles)} novic")
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    html_content = build_html(unique_articles, source_stats, now_utc)
+    html_content = build_html(unique_articles, source_stats, m365_status, now_utc)
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write(html_content)
 
