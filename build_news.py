@@ -213,9 +213,7 @@ def _dist_to_seg(px: float, py: float, x1: float, y1: float, x2: float, y2: floa
         return math.hypot(px - x1, py - y1)
     t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
     return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
-
-
-def _render_shield_rgba(size: int) -> list[bytes]:
+def _render_shield_rgba(size: int, transparent_outside: bool = True) -> list[bytes]:
     pts = [
         (0.0, -0.68), (0.56, -0.46), (0.56, -0.02), (0.48, 0.26),
         (0.28, 0.50), (0.0, 0.70), (-0.28, 0.50), (-0.48, 0.26),
@@ -223,6 +221,11 @@ def _render_shield_rgba(size: int) -> list[bytes]:
     ]
     n_pts = len(pts)
     aa = 2.4 / size
+    shield_scale = 0.66  # Manjši ščit znotraj zaobljenega cyber okvirja
+    aa_s = aa / shield_scale
+
+    box_half = 0.91 if transparent_outside else 0.80
+    box_rad = 0.28 if transparent_outside else 0.24
     rows = []
 
     for y in range(size):
@@ -231,59 +234,87 @@ def _render_shield_rgba(size: int) -> list[bytes]:
         for x in range(size):
             nx = (x + 0.5) / size * 2.0 - 1.0
 
-            r2 = nx * nx + ny * ny
-            glow = max(0.0, 1.0 - r2 * 1.35)
-            bg_r = 11 + int(8 * glow)
-            bg_g = 15 + int(42 * glow)
-            bg_b = 23 + int(22 * glow)
+            # Razdalja do zaobljenega Android okvirja
+            qx = abs(nx) - (box_half - box_rad)
+            qy = abs(ny) - (box_half - box_rad)
+            d_box = math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - box_rad
 
+            if transparent_outside:
+                box_a = max(0.0, min(1.0, -d_box / aa + 0.5))
+                if box_a <= 0.0:
+                    idx = x * 4
+                    row[idx] = row[idx + 1] = row[idx + 2] = row[idx + 3] = 0
+                    continue
+            else:
+                box_a = 1.0
+
+            # Temno cyber ozadje z rahlim modro-zelenim sijem v sredini
+            r2 = nx * nx + ny * ny
+            glow = max(0.0, 1.0 - r2 * 1.45)
+            out_r = 11 + int(10 * glow)
+            out_g = 15 + int(42 * glow)
+            out_b = 23 + int(34 * glow)
+
+            # Tanka svetleča cyber obroba zaobljenega okvirja
+            border_dist = abs(d_box + 0.022)
+            if border_dist < 0.028 and d_box <= 0.01:
+                b_a = max(0.0, min(1.0, (0.026 - border_dist) / aa))
+                t_diag = max(0.0, min(1.0, (nx + ny + 1.8) / 3.6))
+                br_r = int(56 + (34 - 56) * t_diag)
+                br_g = int(189 + (197 - 189) * t_diag)
+                br_b = int(248 + (94 - 248) * t_diag)
+                out_r = int(out_r * (1.0 - b_a * 0.85) + br_r * (b_a * 0.85))
+                out_g = int(out_g * (1.0 - b_a * 0.85) + br_g * (b_a * 0.85))
+                out_b = int(out_b * (1.0 - b_a * 0.85) + br_b * (b_a * 0.85))
+
+            # Manjši ščit v cyber barvah (cyan -> emerald)
+            sx = nx / shield_scale
+            sy = ny / shield_scale
             inside = True
             min_d = 999.0
             for i in range(n_pts):
                 x1, y1 = pts[i]
                 x2, y2 = pts[(i + 1) % n_pts]
-                cross = (x2 - x1) * (ny - y1) - (y2 - y1) * (nx - x1)
+                cross = (x2 - x1) * (sy - y1) - (y2 - y1) * (sx - x1)
                 if cross < 0.0:
                     inside = False
-                d = _dist_to_seg(nx, ny, x1, y1, x2, y2)
+                d = _dist_to_seg(sx, sy, x1, y1, x2, y2)
                 if d < min_d:
                     min_d = d
 
             sd = min_d if inside else -min_d
-            shield_a = max(0.0, min(1.0, sd / aa + 0.5))
+            shield_a = max(0.0, min(1.0, sd / aa_s + 0.5))
 
             if shield_a > 0.0:
-                t_grad = max(0.0, min(1.0, (ny + 0.68) / 1.38))
-                sh_r = int(74 + (22 - 74) * t_grad)
-                sh_g = int(222 + (163 - 222) * t_grad)
-                sh_b = int(128 + (74 - 128) * t_grad)
+                t_grad = max(0.0, min(1.0, (sy + 0.68) / 1.38))
+                sh_r = int(56 + (22 - 56) * t_grad)
+                sh_g = int(189 + (197 - 189) * t_grad)
+                sh_b = int(248 + (94 - 248) * t_grad)
 
-                if 0.0 < sd < 0.05:
-                    sh_r = min(255, sh_r + 35)
-                    sh_g = min(255, sh_g + 25)
+                if 0.0 < sd < 0.055:
+                    sh_r = min(255, sh_r + 50)
+                    sh_g = min(255, sh_g + 40)
                     sh_b = min(255, sh_b + 35)
 
                 d_chk = min(
-                    _dist_to_seg(nx, ny, -0.22, 0.03, -0.04, 0.21),
-                    _dist_to_seg(nx, ny, -0.04, 0.21, 0.27, -0.15)
+                    _dist_to_seg(sx, sy, -0.22, 0.03, -0.04, 0.21),
+                    _dist_to_seg(sx, sy, -0.04, 0.21, 0.27, -0.15)
                 )
-                chk_a = max(0.0, min(1.0, (0.068 - d_chk) / aa + 0.5))
+                chk_a = max(0.0, min(1.0, (0.072 - d_chk) / aa_s + 0.5))
                 if chk_a > 0.0:
                     sh_r = int(sh_r * (1.0 - chk_a) + 255 * chk_a)
                     sh_g = int(sh_g * (1.0 - chk_a) + 255 * chk_a)
                     sh_b = int(sh_b * (1.0 - chk_a) + 255 * chk_a)
 
-                out_r = int(bg_r * (1.0 - shield_a) + sh_r * shield_a)
-                out_g = int(bg_g * (1.0 - shield_a) + sh_g * shield_a)
-                out_b = int(bg_b * (1.0 - shield_a) + sh_b * shield_a)
-            else:
-                out_r, out_g, out_b = bg_r, bg_g, bg_b
+                out_r = int(out_r * (1.0 - shield_a) + sh_r * shield_a)
+                out_g = int(out_g * (1.0 - shield_a) + sh_g * shield_a)
+                out_b = int(out_b * (1.0 - shield_a) + sh_b * shield_a)
 
             idx = x * 4
             row[idx] = out_r
             row[idx + 1] = out_g
             row[idx + 2] = out_b
-            row[idx + 3] = 255
+            row[idx + 3] = int(255 * box_a)
         rows.append(bytes(row))
     return rows
 
@@ -301,12 +332,7 @@ def _write_png(filepath: str, rows: list[bytes], size: int):
         f.write(png_bytes)
 
 
-def generate_pwa_assets(output_dir: str):
-    rows_192 = _render_shield_rgba(192)
-    _write_png(os.path.join(output_dir, "icon-192.png"), rows_192, 192)
-    _write_png(os.path.join(output_dir, "apple-touch-icon.png"), rows_192, 192)
-
-    rows_256 = _render_shield_rgba(256)
+def _upscale_2x(rows_256: list[bytes]) -> list[bytes]:
     rows_512 = []
     for r in rows_256:
         doubled = bytearray(512 * 4)
@@ -317,12 +343,28 @@ def generate_pwa_assets(output_dir: str):
         b_row = bytes(doubled)
         rows_512.append(b_row)
         rows_512.append(b_row)
-    _write_png(os.path.join(output_dir, "icon-512.png"), rows_512, 512)
+    return rows_512
+
+
+def generate_pwa_assets(output_dir: str):
+    # Zaobljene ikone s prosojnimi koti za Android bližnjice
+    _write_png(os.path.join(output_dir, "icon-192.png"), _render_shield_rgba(192, True), 192)
+    _write_png(os.path.join(output_dir, "icon-512.png"), _upscale_2x(_render_shield_rgba(256, True)), 512)
+
+    # Polno ozadje za Apple / prilagodljive maskable ikone
+    _write_png(os.path.join(output_dir, "apple-touch-icon.png"), _render_shield_rgba(192, False), 192)
+    _write_png(os.path.join(output_dir, "icon-maskable-512.png"), _upscale_2x(_render_shield_rgba(256, False)), 512)
 
     svg_icon = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0b0f17"/>
-  <path d="M32 10L14 17.5v13.2C14 42.4 21.7 52.8 32 55.5 42.3 52.8 50 42.4 50 30.7V17.5L32 10z" fill="#22c55e" stroke="#86efac" stroke-width="1.5"/>
-  <path d="M25.5 33l4.5 4.5 9.5-10" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="cyberB" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="#0b0f17" stroke="url(#cyberB)" stroke-width="2.2"/>
+  <path d="M32 16L19 21.5v9.2c0 8.2 5.4 15.5 13 17.5 7.6-2 13-9.3 13-17.5v-9.2L32 16z" fill="url(#cyberB)" stroke="#a7f3d0" stroke-width="1"/>
+  <path d="M27 32.5l3.5 3.5 7-7.5" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>"""
     with open(os.path.join(output_dir, "favicon.svg"), "w", encoding="utf-8") as f:
         f.write(svg_icon)
@@ -336,13 +378,13 @@ def generate_pwa_assets(output_dir: str):
         "background_color": "#0b0f17",
         "theme_color": "#0b0f17",
         "icons": [
-            {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-            {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+            {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
         ]
     }
     with open(os.path.join(output_dir, "manifest.webmanifest"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
-
 
 def clean_html(raw_text: str) -> str:
     if not raw_text:
