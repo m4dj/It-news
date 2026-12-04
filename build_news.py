@@ -1,6 +1,10 @@
 import os
 import re
 import html
+import json
+import math
+import zlib
+import struct
 from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from zoneinfo import ZoneInfo
@@ -25,7 +29,7 @@ COMMON_DEAL_EXCLUDE = [
     "season 2", "trailer", "box office"
 ]
 
-# Seznam vseh virov (kategorije: critical, malware, darkweb, windows, m365, entra, cyber, software, android, iphone)
+# Seznam vseh virov
 FEEDS = [
     # 🔴 Kritična opozorila & uradni viri
     {"name": "SI-CERT", "url": "https://www.cert.si/feed/", "category": "critical", "priority": 10, "max_items": 15},
@@ -195,6 +199,158 @@ PRODUCT_KEYWORDS = [
 ]
 
 
+# --- GENERATOR IKON ŠČITA ZA TELEFON (brez dodatnih knjižnic) ---
+def _png_chunk(chunk_type: bytes, data: bytes) -> bytes:
+    chunk = chunk_type + data
+    return struct.pack("!I", len(data)) + chunk + struct.pack("!I", zlib.crc32(chunk) & 0xFFFFFFFF)
+
+
+def _dist_to_seg(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
+    dx, dy = x2 - x1, y2 - y1
+    l2 = dx * dx + dy * dy
+    if l2 == 0.0:
+        return math.hypot(px - x1, py - y1)
+    t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
+    return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+
+def _render_shield_rgba(size: int) -> list[bytes]:
+    pts = [
+        (0.0, -0.68), (0.56, -0.46), (0.56, -0.02), (0.48, 0.26),
+        (0.28, 0.50), (0.0, 0.70), (-0.28, 0.50), (-0.48, 0.26),
+        (-0.56, -0.02), (-0.56, -0.46)
+    ]
+    n_pts = len(pts)
+    aa = 2.4 / size
+    rows = []
+
+    for y in range(size):
+        ny = (y + 0.5) / size * 2.0 - 1.0
+        row = bytearray(size * 4)
+        for x in range(size):
+            nx = (x + 0.5) / size * 2.0 - 1.0
+
+            # Temno ozadje z rahlim zelenim sijem na sredini
+            r2 = nx * nx + ny * ny
+            glow = max(0.0, 1.0 - r2 * 1.35)
+            bg_r = 11 + int(8 * glow)
+            bg_g = 15 + int(42 * glow)
+            bg_b = 23 + int(22 * glow)
+
+            # Test točke v poligonu ščita in razdalja do roba
+            inside = True
+            min_d = 999.0
+            for i in range(n_pts):
+                x1, y1 = pts[i]
+                x2, y2 = pts[(i + 1) % n_pts]
+                cross = (x2 - x1) * (ny - y1) - (y2 - y1) * (nx - x1)
+                if cross < 0.0:
+                    inside = False
+                d = _dist_to_seg(nx, ny, x1, y1, x2, y2)
+                if d < min_d:
+                    min_d = d
+
+            sd = min_d if inside else -min_d
+            shield_a = max(0.0, min(1.0, sd / aa + 0.5))
+
+            if shield_a > 0.0:
+                t_grad = max(0.0, min(1.0, (ny + 0.68) / 1.38))
+                sh_r = int(74 + (22 - 74) * t_grad)
+                sh_g = int(222 + (163 - 222) * t_grad)
+                sh_b = int(128 + (74 - 128) * t_grad)
+
+                # Svetlejši rob ščita
+                if 0.0 < sd < 0.05:
+                    sh_r = min(255, sh_r + 35)
+                    sh_g = min(255, sh_g + 25)
+                    sh_b = min(255, sh_b + 35)
+
+                # Bela kljukica znotraj ščita
+                d_chk = min(
+                    _dist_to_seg(nx, ny, -0.22, 0.03, -0.04, 0.21),
+                    _dist_to_seg(nx, ny, -0.04, 0.21, 0.27, -0.15)
+                )
+                chk_a = max(0.0, min(1.0, (0.068 - d_chk) / aa + 0.5))
+                if chk_a > 0.0:
+                    sh_r = int(sh_r * (1.0 - chk_a) + 255 * chk_a)
+                    sh_g = int(sh_g * (1.0 - chk_a) + 255 * chk_a)
+                    sh_b = int(sh_b * (1.0 - chk_a) + 255 * chk_a)
+
+                out_r = int(bg_r * (1.0 - shield_a) + sh_r * shield_a)
+                out_g = int(bg_g * (1.0 - shield_a) + sh_g * shield_a)
+                out_b = int(bg_b * (1.0 - shield_a) + sh_b * shield_a)
+            else:
+                out_r, out_g, out_b = bg_r, bg_g, bg_b
+
+            idx = x * 4
+            row[idx] = out_r
+            row[idx + 1] = out_g
+            row[idx + 2] = out_b
+            row[idx + 3] = 255
+        rows.append(bytes(row))
+    return rows
+
+
+def _write_png(filepath: str, rows: list[bytes], size: int):
+    raw = b"".join(b"\x00" + r for r in rows)
+    ihdr = struct.pack("!IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    png_bytes = (
+        b"\x89PNG\r\n\x1a\n" +
+        _png_chunk(b"IHDR", ihdr) +
+        _png_chunk(b"IDAT", zlib.compress(raw, level=6)) +
+        _png_chunk(b"IEND", b"")
+    )
+    with open(filepath, "wb") as f:
+        f.write(png_bytes)
+
+
+def generate_pwa_assets(output_dir: str):
+    # 192x192 ikona za Android / Apple touch
+    rows_192 = _render_shield_rgba(192)
+    _write_png(os.path.join(output_dir, "icon-192.png"), rows_192, 192)
+    _write_png(os.path.join(output_dir, "apple-touch-icon.png"), rows_192, 192)
+
+    # 512x512 ikona (izris 256 -> 2x povečava za hitrost)
+    rows_256 = _render_shield_rgba(256)
+    rows_512 = []
+    for r in rows_256:
+        doubled = bytearray(512 * 4)
+        for x in range(256):
+            px = r[x * 4:(x + 1) * 4]
+            doubled[x * 8:x * 8 + 4] = px
+            doubled[x * 8 + 4:x * 8 + 8] = px
+        b_row = bytes(doubled)
+        rows_512.append(b_row)
+        rows_512.append(b_row)
+    _write_png(os.path.join(output_dir, "icon-512.png"), rows_512, 512)
+
+    # SVG favicon za brskalnike
+    svg_icon = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0b0f17"/>
+  <path d="M32 10L14 17.5v13.2C14 42.4 21.7 52.8 32 55.5 42.3 52.8 50 42.4 50 30.7V17.5L32 10z" fill="#22c55e" stroke="#86efac" stroke-width="1.5"/>
+  <path d="M25.5 33l4.5 4.5 9.5-10" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>"""
+    with open(os.path.join(output_dir, "favicon.svg"), "w", encoding="utf-8") as f:
+        f.write(svg_icon)
+
+    # Web App Manifest
+    manifest = {
+        "name": "IT & Security Radar",
+        "short_name": "IT Radar",
+        "description": "Sveže varnostne, Windows, M365 in mobilne novice zadnjih 7 dni.",
+        "start_url": "./",
+        "display": "standalone",
+        "background_color": "#0b0f17",
+        "theme_color": "#0b0f17",
+        "icons": [
+            {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+        ]
+    }
+    with open(os.path.join(output_dir, "manifest.webmanifest"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+
+
 def clean_html(raw_text: str) -> str:
     if not raw_text:
         return ""
@@ -235,7 +391,6 @@ def assign_extra_categories(art: dict):
     if any(k in text for k in win_markers):
         cats.add("windows")
 
-    # Za lepo oznako na sami kartici ločimo, če gre izrecno za Windows 11
     if any(k in title_low for k in ["windows 11", "win11", "24h2", "25h2", "26h1"]) and art["category"] in ("windows", "software"):
         art["pill_override"] = "win11"
 
@@ -285,19 +440,19 @@ def assign_extra_categories(art: dict):
 
 
 def fetch_m365_status(now_utc: datetime) -> dict:
-    """Preveri javni Microsoft 365 status na status.cloud.microsoft brez GUID šuma."""
     result = {
-        "state": "unknown",  # ok | warning | unknown
+        "state": "unknown",
         "active_count": 0,
         "headline": "Statusa ni bilo mogoče preveriti",
+        "headline_en": "Unable to verify status",
         "details": "Kliknite spodnjo povezavo za ročni vpogled v Microsoft Service Health.",
+        "details_en": "Click the link below to open Microsoft Service Health directly.",
         "updated": "neznano",
         "incidents": [],
     }
     cutoff_48h = now_utc - timedelta(hours=48)
     found_items = []
 
-    # 1. Poskusimo JSON endpoint (ignoriramo surove GUID-e)
     try:
         r = requests.get("https://status.cloud.microsoft/api/posts/mac", headers=HEADERS, timeout=12)
         if r.status_code == 200:
@@ -323,23 +478,20 @@ def fetch_m365_status(now_utc: datetime) -> dict:
 
                 title_clean = clean_html(raw_title)
                 msg_clean = clean_html(raw_msg)
-
-                # Če je naslov prazen ali je le surov GUID brez vsebine, preskočimo
                 if (not title_clean or is_guid(title_clean)) and not msg_clean:
                     continue
                 if not title_clean or is_guid(title_clean):
-                    title_clean = "Microsoft 365 obvestilo o storitvah"
+                    title_clean = "Microsoft 365 Service Notice"
 
                 found_items.append({
                     "title": title_clean,
                     "summary": msg_clean,
-                    "time": "nedavno",
+                    "time": "recent",
                     "resolved": bool(is_resolved_flag) or ("resolved" in status_val or "restored" in status_val)
                 })
     except Exception as e:
         print(f"[OPOZORILO] MS365 JSON status: {e}")
 
-    # 2. Preverimo še uradni RSS feed na status.cloud.microsoft
     try:
         r_rss = requests.get("https://status.cloud.microsoft/api/feed/mac", headers=HEADERS, timeout=12)
         if r_rss.status_code == 200:
@@ -357,7 +509,7 @@ def fetch_m365_status(now_utc: datetime) -> dict:
                     if is_guid(title) and not desc:
                         continue
                     if is_guid(title):
-                        title = "Microsoft 365 obvestilo"
+                        title = "Microsoft 365 Service Notice"
                     dt_str = dt.astimezone(LOCAL_TZ).strftime("%d.%m. %H:%M")
                     found_items.append({
                         "title": title,
@@ -381,13 +533,19 @@ def fetch_m365_status(now_utc: datetime) -> dict:
         if active_items:
             result["state"] = "warning"
             result["headline"] = active_items[0]["title"]
+            result["headline_en"] = active_items[0]["title"]
             result["details"] = active_items[0]["summary"] or "Zaznana aktivna motnja storitev Microsoft 365."
+            result["details_en"] = active_items[0]["summary"] or "Active Microsoft 365 service disruption detected."
         elif result["state"] == "ok":
             result["headline"] = "Vse storitve delujejo normalno"
+            result["headline_en"] = "All services are operational"
             result["details"] = f"Nedavni razrešeni zapisi: {found_items[0]['title']}"
+            result["details_en"] = f"Recently resolved: {found_items[0]['title']}"
     elif result["state"] == "ok":
         result["headline"] = "Vse storitve delujejo normalno"
+        result["headline_en"] = "All services are operational"
         result["details"] = "Na javnem portalu status.cloud.microsoft trenutno ni aktivnih globalnih izpadov."
+        result["details_en"] = "No active global outages reported on status.cloud.microsoft."
 
     result["updated"] = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%Y ob %H:%M")
     return result
@@ -418,9 +576,9 @@ def fetch_cisa_kev(cutoff_dt: datetime) -> tuple[list[dict], bool]:
             ransom = v.get("knownRansomwareCampaignUse", "Unknown")
 
             title = f"[CISA KEV] {vendor} {product}: {name} ({cve})"
-            summary = f"{desc} Ukrep: {action}"
+            summary = f"{desc} Action: {action}"
             if ransom == "Known":
-                summary = "⚠️ Povezano z izsiljevalskimi virusi (Ransomware)! " + summary
+                summary = "⚠️ Ransomware campaign linked! " + summary
 
             art = {
                 "title": title,
@@ -572,37 +730,39 @@ def deduplicate(articles: list[dict]) -> list[dict]:
     return kept
 
 
-def format_time_ago(dt: datetime, now_utc: datetime) -> str:
+def format_time_ago_pair(dt: datetime, now_utc: datetime) -> tuple[str, str]:
     diff = now_utc - dt
     hours = int(diff.total_seconds() // 3600)
     if hours < 1:
         mins = max(1, int(diff.total_seconds() // 60))
-        return f"pred {mins} min"
+        return f"pred {mins} min", f"{mins}m ago"
     if hours < 24:
-        return f"pred {hours} h"
+        return f"pred {hours} h", f"{hours}h ago"
     days = hours // 24
-    return "pred 1 dnevom" if days == 1 else f"pred {days} dnevi"
+    sl = "pred 1 dnevom" if days == 1 else f"pred {days} dnevi"
+    en = f"{days}d ago"
+    return sl, en
 
 
 def build_sources_html(source_stats: list[dict]) -> str:
     cat_names = {
-        "critical": "🔴 Kritična varnost & Opozorila",
-        "malware": "🦠 Virus, Malware & Prevare",
-        "darkweb": "🕵️ Darkweb & Uhajanje podatkov",
-        "windows": "🪟 Windows & Windows 11",
-        "m365": "☁️ Microsoft 365 & Office",
-        "entra": "🔐 Microsoft Entra",
-        "cyber": "🛡️ Cyber Security & Analize",
-        "software": "📦 Programi & Posodobitve",
-        "android": "📱 Android",
-        "iphone": "🍎 iPhone / iOS",
+        "critical": ("🔴 Kritična varnost & Opozorila", "🔴 Critical Security & Advisories"),
+        "malware": ("🦠 Virus, Malware & Prevare", "🦠 Virus, Malware & Scams"),
+        "darkweb": ("🕵️ Darkweb & Uhajanje podatkov", "🕵️ Darkweb & Data Breaches"),
+        "windows": ("🪟 Windows & Windows 11", "🪟 Windows & Windows 11"),
+        "m365": ("☁️ Microsoft 365 & Office", "☁️ Microsoft 365 & Office"),
+        "entra": ("🔐 Microsoft Entra", "🔐 Microsoft Entra"),
+        "cyber": ("🛡️ Cyber Security & Analize", "🛡️ Cyber Security & Analysis"),
+        "software": ("📦 Programi & Posodobitve", "📦 Software & Updates"),
+        "android": ("📱 Android", "📱 Android"),
+        "iphone": ("🍎 iPhone / iOS", "🍎 iPhone / iOS"),
     }
     groups = {}
     for s in source_stats:
         groups.setdefault(s["category"], []).append(s)
 
     blocks = []
-    for cat_key, cat_title in cat_names.items():
+    for cat_key, (title_sl, title_en) in cat_names.items():
         items = groups.get(cat_key, [])
         if not items:
             continue
@@ -611,9 +771,11 @@ def build_sources_html(source_stats: list[dict]) -> str:
             dot = "🟢" if s["ok"] else "🔴"
             rows.append(
                 f'<li><span class="src-name">{dot} {html.escape(s["name"])}</span>'
-                f'<span class="src-count">{s["count"]} novic</span></li>'
+                f'<span class="src-count">{s["count"]} <span class="i18n" data-sl="novic" data-en="items">novic</span></span></li>'
             )
-        blocks.append(f'<div class="src-group"><h4>{cat_title}</h4><ul>{"".join(rows)}</ul></div>')
+        blocks.append(
+            f'<div class="src-group"><h4 class="i18n" data-sl="{html.escape(title_sl)}" data-en="{html.escape(title_en)}">{html.escape(title_sl)}</h4><ul>{"".join(rows)}</ul></div>'
+        )
     return "\n".join(blocks)
 
 
@@ -631,7 +793,9 @@ def build_m365_panel_html(m365_status: dict, articles: list[dict], now_utc: date
         m365_status["state"] = "warning"
         m365_status["active_count"] = max(1, m365_status.get("active_count", 0))
         m365_status["headline"] = "Poročila o možnih motnjah M365"
+        m365_status["headline_en"] = "Potential M365 disruption reports"
         m365_status["details"] = outage_news[0]["title"]
+        m365_status["details_en"] = outage_news[0]["title"]
 
     incidents_html = ""
     if m365_status["incidents"]:
@@ -639,7 +803,11 @@ def build_m365_panel_html(m365_status: dict, articles: list[dict], now_utc: date
             f'<li><strong>{html.escape(i["title"])}</strong> ({html.escape(i["time"])}): {html.escape(i["summary"])}</li>'
             for i in m365_status["incidents"]
         )
-        incidents_html = f'<div class="health-sub"><strong>Zadnji zapisi s status.cloud.microsoft:</strong><ul>{lis}</ul></div>'
+        incidents_html = (
+            '<div class="health-sub">'
+            '<strong class="i18n" data-sl="Zadnji zapisi s status.cloud.microsoft:" data-en="Recent entries from status.cloud.microsoft:">Zadnji zapisi s status.cloud.microsoft:</strong>'
+            f'<ul>{lis}</ul></div>'
+        )
 
     news_html = ""
     if outage_news:
@@ -647,27 +815,32 @@ def build_m365_panel_html(m365_status: dict, articles: list[dict], now_utc: date
             f'<li><a href="{html.escape(a["link"])}" target="_blank" rel="noopener noreferrer">{html.escape(a["title"])}</a> <span class="muted">({html.escape(a["source"])})</span></li>'
             for a in outage_news
         )
-        news_html = f'<div class="health-sub"><strong>Novice o izpadih M365 (zadnjih 48h):</strong><ul>{n_lis}</ul></div>'
+        news_html = (
+            '<div class="health-sub">'
+            '<strong class="i18n" data-sl="Novice o izpadih M365 (zadnjih 48h):" data-en="M365 outage reports (last 48h):">Novice o izpadih M365 (zadnjih 48h):</strong>'
+            f'<ul>{n_lis}</ul></div>'
+        )
 
     return f"""
       <div class="health-top">
         <div>
-          <div class="health-headline">{html.escape(m365_status["headline"])}</div>
-          <div class="health-desc">{html.escape(m365_status["details"])}</div>
+          <div class="health-headline i18n" data-sl="{html.escape(m365_status['headline'])}" data-en="{html.escape(m365_status['headline_en'])}">{html.escape(m365_status["headline"])}</div>
+          <div class="health-desc i18n" data-sl="{html.escape(m365_status['details'])}" data-en="{html.escape(m365_status['details_en'])}">{html.escape(m365_status["details"])}</div>
         </div>
         <div class="health-links">
-          <a href="https://status.cloud.microsoft/m365/" target="_blank" rel="noopener noreferrer" class="health-link-btn">Odpri status.cloud.microsoft ↗</a>
+          <a href="https://status.cloud.microsoft/m365/" target="_blank" rel="noopener noreferrer" class="health-link-btn"><span class="i18n" data-sl="Odpri status.cloud.microsoft" data-en="Open status.cloud.microsoft">Odpri status.cloud.microsoft</span> ↗</a>
           <a href="https://azure.status.microsoft/" target="_blank" rel="noopener noreferrer" class="health-link-btn">Azure Status ↗</a>
         </div>
       </div>
       {incidents_html}
       {news_html}
-      <div class="health-foot">Preverjeno ob zadnji osvežitvi: {html.escape(m365_status["updated"])}</div>
+      <div class="health-foot"><span class="i18n" data-sl="Preverjeno ob zadnji osvežitvi:" data-en="Checked at last refresh:">Preverjeno ob zadnji osvežitvi:</span> {html.escape(m365_status["updated"])}</div>
     """
 
 
 def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict, now_utc: datetime) -> str:
     now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%Y ob %H:%M")
+    now_local_en = now_utc.astimezone(LOCAL_TZ).strftime("%Y-%m-%d at %H:%M")
     total_count = len(articles)
     urgent_count = sum(1 for a in articles if a["score"] >= 75)
     kev_count = sum(1 for a in articles if a["source"] == "CISA KEV")
@@ -700,35 +873,36 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         ts = int(art["published"].timestamp())
 
         if score >= 90:
-            badge_html = '<span class="badge badge-urgent">🔥 NUJNO</span>'
+            badge_html = '<span class="badge badge-urgent i18n" data-sl="🔥 NUJNO" data-en="🔥 URGENT">🔥 NUJNO</span>'
         elif score >= 60:
-            badge_html = '<span class="badge badge-imp">⚡ POMEMBNO</span>'
+            badge_html = '<span class="badge badge-imp i18n" data-sl="⚡ POMEMBNO" data-en="⚡ IMPORTANT">⚡ POMEMBNO</span>'
         else:
             badge_html = ""
 
         cat_labels = {
-            "critical": ("🔴 Varnostno opozorilo", "cat-critical"),
-            "malware": ("🦠 Virus & Malware", "cat-malware"),
-            "darkweb": ("🕵️ Darkweb & Uhani", "cat-darkweb"),
-            "win11": ("🪟 Windows 11", "cat-win11"),
-            "windows": ("🪟 Windows & Patching", "cat-windows"),
-            "m365": (f"{cloud_svg} Microsoft 365", "cat-m365"),
-            "entra": ("🔐 MS Entra", "cat-entra"),
-            "cyber": (f"{cyber_shield_svg} Cyber Security", "cat-cyber"),
-            "software": ("📦 Programi", "cat-software"),
-            "android": ("📱 Android", "cat-android"),
-            "iphone": ("🍎 iPhone", "cat-iphone"),
+            "critical": ("🔴 Varnostno opozorilo", "🔴 Security Alert", "cat-critical", ""),
+            "malware": ("🦠 Virus & Malware", "🦠 Virus & Malware", "cat-malware", ""),
+            "darkweb": ("🕵️ Darkweb & Uhani", "🕵️ Darkweb & Leaks", "cat-darkweb", ""),
+            "win11": ("🪟 Windows 11", "🪟 Windows 11", "cat-win11", ""),
+            "windows": ("🪟 Windows & Patching", "🪟 Windows & Patching", "cat-windows", ""),
+            "m365": ("Microsoft 365", "Microsoft 365", "cat-m365", cloud_svg),
+            "entra": ("🔐 MS Entra", "🔐 MS Entra", "cat-entra", ""),
+            "cyber": ("Cyber Security", "Cyber Security", "cat-cyber", cyber_shield_svg),
+            "software": ("📦 Programi", "📦 Software", "cat-software", ""),
+            "android": ("📱 Android", "📱 Android", "cat-android", ""),
+            "iphone": ("🍎 iPhone", "🍎 iPhone", "cat-iphone", ""),
         }
-        cat_text, cat_cls = cat_labels.get(pill_key, ("📰 Novice", "cat-cyber"))
+        lbl_sl, lbl_en, cat_cls, icon_svg = cat_labels.get(pill_key, ("📰 Novice", "📰 News", "cat-cyber", ""))
+        cat_inner = f'{icon_svg}<span class="i18n" data-sl="{html.escape(lbl_sl)}" data-en="{html.escape(lbl_en)}">{html.escape(lbl_sl)}</span>'
 
         tags_html = "".join(f'<span class="tag">{html.escape(t)}</span>' for t in art["tags"])
         also_html = ""
         if art["also_reported"]:
             others = ", ".join(html.escape(s) for s in art["also_reported"][:4])
-            also_html = f'<div class="also">Poročajo tudi: <span>{others}</span></div>'
+            also_html = f'<div class="also"><span class="i18n" data-sl="Poročajo tudi:" data-en="Also reported by:">Poročajo tudi:</span> <span>{others}</span></div>'
 
         local_dt_str = art["published"].astimezone(LOCAL_TZ).strftime("%d.%m.%Y %H:%M")
-        time_ago = format_time_ago(art["published"], now_utc)
+        ago_sl, ago_en = format_time_ago_pair(art["published"], now_utc)
         link_esc = html.escape(art["link"])
         title_esc = html.escape(art["title"])
         summary_esc = html.escape(art["summary"])
@@ -737,9 +911,9 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         cards_html.append(f"""
         <article class="card" data-categories="{cats_str}" data-score="{score}" data-ts="{ts}" data-url="{link_esc}" data-title="{title_esc}" data-source="{source_esc}" data-summary="{summary_esc}">
           <div class="card-meta">
-            <span class="cat-pill {cat_cls}">{cat_text}</span>
+            <span class="cat-pill {cat_cls}">{cat_inner}</span>
             <span class="source">{source_esc}</span>
-            <span class="time" title="{local_dt_str}">{time_ago}</span>
+            <span class="time i18n" title="{local_dt_str}" data-sl="{ago_sl}" data-en="{ago_en}">{ago_sl}</span>
             {badge_html}
           </div>
           <h2 class="card-title">
@@ -760,7 +934,12 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IT & Security Radar — Zadnjih 7 dni</title>
+  <title>IT &amp; Security Radar</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -993,7 +1172,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     .tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
+      gap: 8px;
     }
     .tab-btn {
       display: inline-flex;
@@ -1009,10 +1188,20 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       font-weight: 500;
       transition: 0.15s;
     }
-    .tab-btn:hover, .tab-btn.active {
-      background: var(--accent);
+    .tab-btn:hover {
       border-color: var(--accent);
+    }
+    /* Aktivna kategorija: modro ozadje + tanek zlat okvir z rahlim efektom */
+    .tab-btn.active {
+      background: var(--accent);
+      border: 1.5px solid #fbbf24;
       color: #fff;
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35), 0 0 10px rgba(251, 191, 36, 0.45);
+      animation: activeGoldGlow 2.8s ease-in-out infinite;
+    }
+    @keyframes activeGoldGlow {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.28), 0 0 7px rgba(251, 191, 36, 0.35); }
+      50% { box-shadow: 0 0 0 1.5px rgba(253, 224, 71, 0.65), 0 0 15px rgba(251, 191, 36, 0.68); }
     }
     .ico-svg {
       width: 14px;
@@ -1097,10 +1286,10 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       background: var(--surface-hover);
     }
 
-    /* Prebrani članki: skrčeni + dobro viden poševni napis PREBRANO */
+    /* Prebrani članki: skrčeni + svetlejši, večji, daljši, centriran PREBRANO */
     .card.is-read {
       overflow: hidden;
-      padding: 11px 16px;
+      padding: 13px 16px;
       border-style: dashed;
       justify-content: center;
     }
@@ -1110,7 +1299,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     }
     .card.is-read .card-meta {
       margin-bottom: 5px;
-      opacity: 0.65;
+      opacity: 0.62;
     }
     .card.is-read .card-title {
       margin-bottom: 0;
@@ -1122,21 +1311,27 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     .card.is-read::after {
       content: "PREBRANO";
       position: absolute;
-      top: 52%;
-      right: 16px;
-      transform: translateY(-50%) rotate(-10deg);
-      font-size: 1.35rem;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-8deg);
+      font-size: 1.68rem;
       font-weight: 800;
-      letter-spacing: 0.16em;
-      color: #4ade80;
-      opacity: 0.38;
+      letter-spacing: 0.36em;
+      white-space: nowrap;
+      color: #86efac;
+      opacity: 0.5;
+      text-shadow: 0 0 12px rgba(134, 239, 172, 0.28);
       pointer-events: none;
       user-select: none;
       z-index: 1;
     }
+    body.lang-en .card.is-read::after {
+      content: "READ";
+    }
     body.light .card.is-read::after {
       color: #16a34a;
-      opacity: 0.32;
+      opacity: 0.36;
+      text-shadow: none;
     }
 
     .card-meta {
@@ -1310,6 +1505,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       .grid { grid-template-columns: 1fr; }
       input[type="search"] { width: 100%; }
       h1.radar-title { font-size: 1.42rem; }
+      .card.is-read::after { font-size: 1.4rem; letter-spacing: 0.28em; }
     }
   </style>
 </head>
@@ -1325,16 +1521,19 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         </div>
         <div>
           <h1 class="radar-title">IT &amp; Security Radar</h1>
-          <div class="subtitle">Zadnja osvežitev: <strong>__NOW_LOCAL__</strong></div>
+          <div class="subtitle">
+            <span class="i18n" data-sl="Zadnja osvežitev:" data-en="Last updated:">Zadnja osvežitev:</span>
+            <strong class="i18n" data-sl="__NOW_LOCAL__" data-en="__NOW_LOCAL_EN__">__NOW_LOCAL__</strong>
+          </div>
         </div>
       </div>
       <div class="header-right">
         <div class="stats">
           <div class="stat-box">👁️ <strong id="visibleCount">__TOTAL_COUNT__</strong> / __TOTAL_COUNT__</div>
-          <div class="stat-box">🔥 Nujno: <strong>__URGENT_COUNT__</strong></div>
+          <div class="stat-box">🔥 <span class="i18n" data-sl="Nujno:" data-en="Urgent:">Nujno:</span> <strong>__URGENT_COUNT__</strong></div>
           <div class="stat-box">🚨 KEV: <strong>__KEV_COUNT__</strong></div>
         </div>
-        <button class="health-btn __M365_BTN_CLASS__" onclick="toggleHealthPanel()" title="Klikni za podrobnosti stanja Microsoft 365">
+        <button class="health-btn __M365_BTN_CLASS__" onclick="toggleHealthPanel()" title="MS365 Service Health">
           __M365_DOT__ <span>__M365_LABEL__</span> ▾
         </button>
       </div>
@@ -1346,33 +1545,34 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 
     <div class="controls">
       <div class="tabs">
-        <button class="tab-btn active" onclick="setCategory('all', this, 'Vse kategorije')">Vse</button>
-        <button class="tab-btn" onclick="setCategory('critical', this, '🔴 Kritično')"><span class="crit-dot"></span> Kritično</button>
-        <button class="tab-btn" onclick="setCategory('malware', this, '🦠 Virus & Malware')">🦠 Virus &amp; Malware</button>
-        <button class="tab-btn" onclick="setCategory('darkweb', this, '🕵️ Darkweb')">🕵️ Darkweb</button>
-        <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows & Win 11')">🪟 Windows &amp; Win 11</button>
-        <button class="tab-btn" onclick="setCategory('m365', this, '☁️ Microsoft 365')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg> M365</button>
-        <button class="tab-btn" onclick="setCategory('entra', this, '🔐 MS Entra')">🔐 MS Entra</button>
-        <button class="tab-btn" onclick="setCategory('cyber', this, '🛡️ Cyber Security')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg> Cyber</button>
-        <button class="tab-btn" onclick="setCategory('software', this, '📦 Programi')">📦 Programi</button>
-        <button class="tab-btn" onclick="setCategory('android', this, '📱 Android')">📱 Android</button>
-        <button class="tab-btn" onclick="setCategory('iphone', this, '🍎 iPhone')">🍎 iPhone</button>
+        <button class="tab-btn active" onclick="setCategory('all', this, 'Vse kategorije', 'All categories')"><span class="i18n" data-sl="Vse" data-en="All">Vse</span></button>
+        <button class="tab-btn" onclick="setCategory('critical', this, '🔴 Kritično', '🔴 Critical')"><span class="crit-dot"></span> <span class="i18n" data-sl="Kritično" data-en="Critical">Kritično</span></button>
+        <button class="tab-btn" onclick="setCategory('malware', this, '🦠 Virus & Malware', '🦠 Virus & Malware')">🦠 Virus &amp; Malware</button>
+        <button class="tab-btn" onclick="setCategory('darkweb', this, '🕵️ Darkweb', '🕵️ Darkweb')">🕵️ Darkweb</button>
+        <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows & Win 11', '🪟 Windows & Win 11')">🪟 Windows &amp; Win 11</button>
+        <button class="tab-btn" onclick="setCategory('m365', this, '☁️ Microsoft 365', '☁️ Microsoft 365')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg> M365</button>
+        <button class="tab-btn" onclick="setCategory('entra', this, '🔐 MS Entra', '🔐 MS Entra')">🔐 MS Entra</button>
+        <button class="tab-btn" onclick="setCategory('cyber', this, '🛡️ Cyber Security', '🛡️ Cyber Security')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg> Cyber</button>
+        <button class="tab-btn" onclick="setCategory('software', this, '📦 Programi', '📦 Software')">📦 <span class="i18n" data-sl="Programi" data-en="Software">Programi</span></button>
+        <button class="tab-btn" onclick="setCategory('android', this, '📱 Android', '📱 Android')">📱 Android</button>
+        <button class="tab-btn" onclick="setCategory('iphone', this, '🍎 iPhone', '🍎 iPhone')">🍎 iPhone</button>
       </div>
       <div class="right-controls">
-        <input type="search" id="searchInput" placeholder="Išči (npr. Darkweb, Viber, Win 11, CVE)..." oninput="applyFilters()">
-        <select id="daysSelect" onchange="applyFilters()" title="Časovno obdobje">
-          <option value="7">Zadnjih 7 dni</option>
-          <option value="3">Zadnje 3 dni</option>
-          <option value="1">Zadnjih 24 ur</option>
+        <input type="search" id="searchInput" placeholder="Išči (npr. Darkweb, Viber, Win 11, CVE)..." data-ph-sl="Išči (npr. Darkweb, Viber, Win 11, CVE)..." data-ph-en="Search (e.g. Darkweb, Viber, Win 11, CVE)..." oninput="applyFilters()">
+        <select id="daysSelect" onchange="applyFilters()">
+          <option value="7" class="i18n" data-sl="Zadnjih 7 dni" data-en="Last 7 days">Zadnjih 7 dni</option>
+          <option value="3" class="i18n" data-sl="Zadnje 3 dni" data-en="Last 3 days">Zadnje 3 dni</option>
+          <option value="1" class="i18n" data-sl="Zadnjih 24 ur" data-en="Last 24 hours">Zadnjih 24 ur</option>
         </select>
-        <select id="sortSelect" onchange="sortCards()" title="Razvrščanje">
-          <option value="score">Po pomembnosti</option>
-          <option value="date">Najnovejše najprej</option>
+        <select id="sortSelect" onchange="sortCards()">
+          <option value="score" class="i18n" data-sl="Po pomembnosti" data-en="By importance">Po pomembnosti</option>
+          <option value="date" class="i18n" data-sl="Najnovejše najprej" data-en="Newest first">Najnovejše najprej</option>
         </select>
-        <button class="icon-btn" id="briefingBtn" onclick="toggleBriefing()" title="Hitri povzetek trenutne kategorije">📋 Povzetek</button>
+        <button class="icon-btn" id="briefingBtn" onclick="toggleBriefing()">📋 <span class="i18n" data-sl="Povzetek" data-en="Summary">Povzetek</span></button>
         <button class="icon-btn" id="hideReadBtn" onclick="toggleHideRead()">Skrij prebrane</button>
-        <button class="icon-btn" onclick="openSourcesModal()" title="Prikaži aktivne vire">📡 Viri (__SOURCE_COUNT__)</button>
-        <button class="icon-btn" onclick="toggleTheme()" title="Preklopi temo">🌓</button>
+        <button class="icon-btn" onclick="openSourcesModal()">📡 <span class="i18n" data-sl="Viri" data-en="Sources">Viri</span> (__SOURCE_COUNT__)</button>
+        <button class="icon-btn" id="langBtn" onclick="toggleLang()" title="Switch language / Preklopi jezik">🇬🇧 ENG</button>
+        <button class="icon-btn" onclick="toggleTheme()" title="Theme / Tema">🌓</button>
       </div>
     </div>
 
@@ -1385,10 +1585,10 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 
   <!-- Nevsiljivo okno s seznamom aktivnih virov -->
   <div id="sourcesModal" class="modal-backdrop hidden" onclick="if(event.target === this) closeSourcesModal()">
-    <div class="modal-box" role="dialog" aria-modal="true" aria-label="Aktivni viri novic">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-label="Active news sources">
       <div class="modal-header">
-        <h3>📡 Aktivni viri (__SOURCE_COUNT__)</h3>
-        <button class="modal-close" onclick="closeSourcesModal()">✕ Zapri</button>
+        <h3>📡 <span class="i18n" data-sl="Aktivni viri" data-en="Active sources">Aktivni viri</span> (__SOURCE_COUNT__)</h3>
+        <button class="modal-close" onclick="closeSourcesModal()">✕ <span class="i18n" data-sl="Zapri" data-en="Close">Zapri</span></button>
       </div>
       <div class="modal-body">
         __SOURCES_HTML__
@@ -1398,9 +1598,12 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 
   <script>
     let currentCategory = 'all';
-    let currentCategoryLabel = 'Vse kategorije';
+    let currentLabelSl = 'Vse kategorije';
+    let currentLabelEn = 'All categories';
     let hideRead = false;
     let briefingOpen = false;
+    let currentLang = localStorage.getItem('cyber_radar_lang') || 'sl';
+
     const READ_KEY = 'cyber_radar_read_urls';
     let readUrls = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
 
@@ -1418,6 +1621,38 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     function toggleTheme() {
       document.body.classList.toggle('light');
       localStorage.setItem('cyber_radar_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'sl' ? 'en' : 'sl';
+      localStorage.setItem('cyber_radar_lang', currentLang);
+      applyLanguage();
+    }
+
+    function updateHideReadText() {
+      const btn = document.getElementById('hideReadBtn');
+      if (currentLang === 'en') {
+        btn.textContent = hideRead ? 'Show read' : 'Hide read';
+      } else {
+        btn.textContent = hideRead ? 'Prikaži prebrane' : 'Skrij prebrane';
+      }
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = currentLang;
+      document.body.classList.toggle('lang-en', currentLang === 'en');
+      document.getElementById('langBtn').textContent = currentLang === 'en' ? '🇸🇮 SLO' : '🇬🇧 ENG';
+
+      document.querySelectorAll('.i18n').forEach(el => {
+        const val = el.dataset[currentLang];
+        if (val !== undefined) el.textContent = val;
+      });
+
+      const search = document.getElementById('searchInput');
+      search.placeholder = currentLang === 'en' ? search.dataset.phEn : search.dataset.phSl;
+
+      updateHideReadText();
+      if (briefingOpen) renderBriefing();
     }
 
     function toggleHealthPanel() {
@@ -1448,14 +1683,14 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 
     function toggleHideRead() {
       hideRead = !hideRead;
-      const btn = document.getElementById('hideReadBtn');
-      btn.textContent = hideRead ? 'Prikaži prebrane' : 'Skrij prebrane';
+      updateHideReadText();
       applyFilters();
     }
 
-    function setCategory(cat, btn, label) {
+    function setCategory(cat, btn, labelSl, labelEn) {
       currentCategory = cat;
-      currentCategoryLabel = label;
+      currentLabelSl = labelSl;
+      currentLabelEn = labelEn;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       applyFilters();
@@ -1476,12 +1711,15 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     function renderBriefing() {
       const box = document.getElementById('briefingBox');
       const daysTxt = document.getElementById('daysSelect').selectedOptions[0].text;
+      const catLabel = currentLang === 'en' ? currentLabelEn : currentLabelSl;
       const visibleCards = allCards.filter(c => !c.classList.contains('hidden'));
       const topCards = [...visibleCards].sort((a, b) => Number(b.dataset.score) - Number(a.dataset.score)).slice(0, 5);
       const urgentInCat = visibleCards.filter(c => Number(c.dataset.score) >= 75).length;
 
       if (topCards.length === 0) {
-        box.innerHTML = `<div class="briefing-head"><h3>📋 Povzetek: ${escHtml(currentCategoryLabel)}</h3><button class="modal-close" onclick="toggleBriefing()">✕</button></div><p class="muted">V tem filtru trenutno ni novic za povzetek.</p>`;
+        const emptyMsg = currentLang === 'en' ? 'No articles in this filter to summarize.' : 'V tem filtru trenutno ni novic za povzetek.';
+        const headTxt = currentLang === 'en' ? 'Summary:' : 'Povzetek:';
+        box.innerHTML = `<div class="briefing-head"><h3>📋 ${headTxt} ${escHtml(catLabel)}</h3><button class="modal-close" onclick="toggleBriefing()">✕</button></div><p class="muted">${emptyMsg}</p>`;
         return;
       }
 
@@ -1499,12 +1737,19 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         </li>`;
       }).join('');
 
+      const heading = currentLang === 'en'
+        ? `📋 Top stories in: ${escHtml(catLabel)}`
+        : `📋 Najpomembnejše v rubriki: ${escHtml(catLabel)}`;
+      const meta = currentLang === 'en'
+        ? `Period: <strong>${escHtml(daysTxt)}</strong> • Total: <strong>${visibleCards.length}</strong> • High priority: <strong>${urgentInCat}</strong> • Top ${topCards.length} highlights:`
+        : `Obdobje: <strong>${escHtml(daysTxt)}</strong> • Skupaj novic: <strong>${visibleCards.length}</strong> • Visoke prioritete: <strong>${urgentInCat}</strong> • Spodaj je Top ${topCards.length} povzetkov:`;
+
       box.innerHTML = `
         <div class="briefing-head">
-          <h3>📋 Najpomembnejše v rubriki: ${escHtml(currentCategoryLabel)}</h3>
+          <h3>${heading}</h3>
           <button class="modal-close" onclick="toggleBriefing()">✕</button>
         </div>
-        <div class="briefing-meta">Obdobje: <strong>${escHtml(daysTxt)}</strong> • Skupaj novic: <strong>${visibleCards.length}</strong> • Visoke prioritete: <strong>${urgentInCat}</strong> • Spodaj je Top ${topCards.length} povzetkov:</div>
+        <div class="briefing-meta">${meta}</div>
         <ol class="briefing-list">${itemsHtml}</ol>
       `;
     }
@@ -1544,6 +1789,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 
     sortCards();
     applyFilters();
+    if (currentLang === 'en') applyLanguage();
   </script>
 </body>
 </html>
@@ -1552,6 +1798,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     return (
         template
         .replace("__NOW_LOCAL__", now_local)
+        .replace("__NOW_LOCAL_EN__", now_local_en)
         .replace("__TOTAL_COUNT__", str(total_count))
         .replace("__URGENT_COUNT__", str(urgent_count))
         .replace("__KEV_COUNT__", str(kev_count))
@@ -1597,6 +1844,9 @@ def main():
     print(f"Po odstranitvi dvojnikov: {len(unique_articles)} novic")
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
+    print("Generiram ikone in manifest za telefon...")
+    generate_pwa_assets(OUTPUT_DIR)
+
     html_content = build_html(unique_articles, source_stats, m365_status, now_utc)
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write(html_content)
