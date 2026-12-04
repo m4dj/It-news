@@ -25,7 +25,7 @@ COMMON_DEAL_EXCLUDE = [
     "season 2", "trailer", "box office"
 ]
 
-# Seznam vseh virov (kategorije: critical, malware, win11, windows, m365, entra, cyber, software, android, iphone)
+# Seznam vseh virov (kategorije: critical, malware, darkweb, windows, m365, entra, cyber, software, android, iphone)
 FEEDS = [
     # 🔴 Kritična opozorila & uradni viri
     {"name": "SI-CERT", "url": "https://www.cert.si/feed/", "category": "critical", "priority": 10, "max_items": 15},
@@ -42,6 +42,11 @@ FEEDS = [
     {"name": "Check Point Research", "url": "https://research.checkpoint.com/feed/", "category": "malware", "priority": 8, "max_items": 12},
     {"name": "Kaspersky Securelist", "url": "https://securelist.com/feed/", "category": "malware", "priority": 8, "max_items": 12},
 
+    # 🕵️ Darkweb, Uhajanje podatkov & Breaches
+    {"name": "Have I Been Pwned", "url": "https://feeds.feedburner.com/HaveIBeenPwnedLatestBreaches", "category": "darkweb", "priority": 10, "max_items": 12},
+    {"name": "DataBreaches.net", "url": "https://www.databreaches.net/feed/", "category": "darkweb", "priority": 9, "max_items": 18},
+    {"name": "HackRead", "url": "https://www.hackread.com/feed/", "category": "darkweb", "priority": 8, "max_items": 18},
+
     # 🛡️ Cyber Security novice & analize
     {"name": "BleepingComputer", "url": "https://www.bleepingcomputer.com/feed/", "category": "cyber", "priority": 10, "max_items": 25},
     {"name": "The Hacker News", "url": "https://thehackernews.com/feeds/posts/default", "category": "cyber", "priority": 10, "max_items": 25},
@@ -55,7 +60,7 @@ FEEDS = [
     {"name": "Google Security", "url": "https://blog.google/technology/safety-security/rss/", "category": "cyber", "priority": 8, "max_items": 12},
     {"name": "Microsoft Security", "url": "https://www.microsoft.com/en-us/security/blog/feed/", "category": "cyber", "priority": 8, "max_items": 12},
 
-    # 🪟 Windows OS & Windows 11 Patching
+    # 🪟 Windows & Windows 11 Patching (združeno)
     {"name": "AskWoody", "url": "https://www.askwoody.com/feed/", "category": "windows", "priority": 10, "max_items": 15},
     {"name": "Windows Latest", "url": "https://www.windowslatest.com/feed/", "category": "windows", "priority": 9, "max_items": 20},
     {"name": "Neowin MS", "url": "https://www.neowin.net/news/rss/microsoft/", "category": "windows", "priority": 8, "max_items": 20},
@@ -167,10 +172,11 @@ CRITICAL_KEYWORDS = [
     ("rce", 35), ("remote code execution", 35), ("critical", 25), ("kritičn", 35),
     ("emergency", 35), ("out-of-band", 35), ("patch tuesday", 30), ("ransomware", 25),
     ("authentication bypass", 35), ("security bypass", 30), ("privilege escalation", 20),
-    ("ms-defcon", 35), ("bsod", 25), ("boot failure", 30), ("data breach", 20),
+    ("ms-defcon", 35), ("bsod", 25), ("boot failure", 30), ("data breach", 24),
     ("backdoor", 30), ("botnet", 20), ("botched", 25), ("warning", 20), ("opozoril", 30),
     ("outage", 25), ("service degradation", 20), ("known issue", 22), ("breaks ", 20),
-    ("infostealer", 25), ("stealer", 22), ("trojan", 22), ("phishing", 18), ("smishing", 22)
+    ("infostealer", 25), ("stealer", 22), ("trojan", 22), ("phishing", 18), ("smishing", 22),
+    ("dark web", 20), ("leaked", 18)
 ]
 
 PRODUCT_KEYWORDS = [
@@ -200,6 +206,10 @@ def clean_html(raw_text: str) -> str:
     return text
 
 
+def is_guid(text: str) -> bool:
+    return bool(re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", text.strip(), re.I))
+
+
 def extract_cves_and_kbs(text: str) -> list[str]:
     cves = set(re.findall(r"CVE-\d{4}-\d{4,7}", text, re.IGNORECASE))
     kbs = set(re.findall(r"KB\d{6,8}", text, re.IGNORECASE))
@@ -220,17 +230,14 @@ def assign_extra_categories(art: dict):
     text = f"{art['title']} {art['summary']}".lower()
     cats = {art["category"]}
 
-    # Windows 11 (popravki, novosti, bugi)
-    win11_markers = ["windows 11", "win11", "24h2", "25h2", "26h1", "copilot+ pc"]
-    if any(k in text for k in win11_markers) or ("patch tuesday" in text and "windows" in text):
-        cats.add("win11")
+    # Združeni Windows & Windows 11
+    win_markers = ["windows 11", "win11", "24h2", "25h2", "26h1", "copilot+ pc", "windows 10", "windows server", "patch tuesday", "winre", "bitlocker", "kb50"]
+    if any(k in text for k in win_markers):
         cats.add("windows")
-        if any(k in title_low for k in ["windows 11", "win11", "24h2", "25h2", "26h1"]) and art["category"] in ("windows", "software"):
-            art["category"] = "win11"
 
-    # Windows splošno
-    if any(k in text for k in ["windows 10", "windows server", "patch tuesday", "winre", "bitlocker"]):
-        cats.add("windows")
+    # Za lepo oznako na sami kartici ločimo, če gre izrecno za Windows 11
+    if any(k in title_low for k in ["windows 11", "win11", "24h2", "25h2", "26h1"]) and art["category"] in ("windows", "software"):
+        art["pill_override"] = "win11"
 
     # Microsoft 365
     if any(k in text for k in ["microsoft 365", "office 365", "m365", "exchange online", "microsoft teams", "sharepoint", "intune", "purview", "copilot", "onedrive"]):
@@ -255,6 +262,17 @@ def assign_extra_categories(art: dict):
         if any(k in title_low for k in ["whatsapp", "viber", "messenger", "malware", "ransomware", "trojan", "stealer", "phishing", "smishing", "scam"]) and art["category"] == "cyber":
             art["category"] = "malware"
 
+    # Darkweb, Data Breaches & Uhajanje podatkov
+    darkweb_markers = [
+        "dark web", "darkweb", "data breach", "data leak", "leaked", "breached",
+        "stolen data", "extortion", "ransomware", "hacking forum", "breachforums",
+        "pwned", "compromised accounts", "database leak", "credentials"
+    ]
+    if any(k in text for k in darkweb_markers):
+        cats.add("darkweb")
+        if any(k in title_low for k in ["dark web", "darkweb", "data breach", "breached", "leak", "stolen data", "pwned"]) and art["category"] in ("cyber", "malware"):
+            art["category"] = "darkweb"
+
     # Android
     if any(k in text for k in ["android", "play store", "play protect", "one ui", "google pixel", "apk malware"]):
         cats.add("android")
@@ -267,9 +285,10 @@ def assign_extra_categories(art: dict):
 
 
 def fetch_m365_status(now_utc: datetime) -> dict:
-    """Preveri javni Microsoft 365 status na status.cloud.microsoft."""
+    """Preveri javni Microsoft 365 status na status.cloud.microsoft brez GUID šuma."""
     result = {
         "state": "unknown",  # ok | warning | unknown
+        "active_count": 0,
         "headline": "Statusa ni bilo mogoče preveriti",
         "details": "Kliknite spodnjo povezavo za ročni vpogled v Microsoft Service Health.",
         "updated": "neznano",
@@ -278,7 +297,7 @@ def fetch_m365_status(now_utc: datetime) -> dict:
     cutoff_48h = now_utc - timedelta(hours=48)
     found_items = []
 
-    # 1. Poskusimo JSON endpoint
+    # 1. Poskusimo JSON endpoint (ignoriramo surove GUID-e)
     try:
         r = requests.get("https://status.cloud.microsoft/api/posts/mac", headers=HEADERS, timeout=12)
         if r.status_code == 200:
@@ -288,10 +307,35 @@ def fetch_m365_status(now_utc: datetime) -> dict:
             for item in items:
                 if not isinstance(item, dict):
                     continue
-                title = item.get("Title") or item.get("title") or item.get("Id") or "Microsoft 365 obvestilo"
-                msg = item.get("Message") or item.get("message") or item.get("Status") or item.get("description") or ""
-                if title or msg:
-                    found_items.append({"title": clean_html(str(title)), "summary": clean_html(str(msg)), "time": "nedavno"})
+                raw_title = str(
+                    item.get("Title") or item.get("title") or
+                    item.get("Headline") or item.get("headline") or
+                    item.get("Subject") or item.get("subject") or ""
+                ).strip()
+                raw_msg = str(
+                    item.get("Message") or item.get("message") or
+                    item.get("ImpactDescription") or item.get("impactDescription") or
+                    item.get("Description") or item.get("description") or
+                    item.get("Content") or item.get("content") or ""
+                ).strip()
+                status_val = str(item.get("Status") or item.get("status") or "").lower()
+                is_resolved_flag = item.get("IsResolved") or item.get("isResolved")
+
+                title_clean = clean_html(raw_title)
+                msg_clean = clean_html(raw_msg)
+
+                # Če je naslov prazen ali je le surov GUID brez vsebine, preskočimo
+                if (not title_clean or is_guid(title_clean)) and not msg_clean:
+                    continue
+                if not title_clean or is_guid(title_clean):
+                    title_clean = "Microsoft 365 obvestilo o storitvah"
+
+                found_items.append({
+                    "title": title_clean,
+                    "summary": msg_clean,
+                    "time": "nedavno",
+                    "resolved": bool(is_resolved_flag) or ("resolved" in status_val or "restored" in status_val)
+                })
     except Exception as e:
         print(f"[OPOZORILO] MS365 JSON status: {e}")
 
@@ -310,21 +354,30 @@ def fetch_m365_status(now_utc: datetime) -> dict:
                 if dt >= cutoff_48h:
                     title = clean_html(entry.get("title", "Microsoft 365 Status"))
                     desc = clean_html(entry.get("summary") or entry.get("description") or "")
+                    if is_guid(title) and not desc:
+                        continue
+                    if is_guid(title):
+                        title = "Microsoft 365 obvestilo"
                     dt_str = dt.astimezone(LOCAL_TZ).strftime("%d.%m. %H:%M")
-                    found_items.append({"title": title, "summary": desc, "time": dt_str})
+                    found_items.append({
+                        "title": title,
+                        "summary": desc,
+                        "time": dt_str,
+                        "resolved": False
+                    })
     except Exception as e:
         print(f"[OPOZORILO] MS365 RSS status: {e}")
 
-    # Analiza ali je incident aktiven ali razrešen
     if found_items:
         active_items = []
         for it in found_items:
             blob = f"{it['title']} {it['summary']}".lower()
-            is_resolved = any(w in blob for w in ["resolved", "restored", "all products are operational", "mitigated", "completed"])
-            if not is_resolved:
+            text_resolved = any(w in blob for w in ["resolved", "restored", "all products are operational", "mitigated", "completed", "no active", "healthy"])
+            if not it.get("resolved") and not text_resolved:
                 active_items.append(it)
 
         result["incidents"] = found_items[:4]
+        result["active_count"] = len(active_items)
         if active_items:
             result["state"] = "warning"
             result["headline"] = active_items[0]["title"]
@@ -535,6 +588,7 @@ def build_sources_html(source_stats: list[dict]) -> str:
     cat_names = {
         "critical": "🔴 Kritična varnost & Opozorila",
         "malware": "🦠 Virus, Malware & Prevare",
+        "darkweb": "🕵️ Darkweb & Uhajanje podatkov",
         "windows": "🪟 Windows & Windows 11",
         "m365": "☁️ Microsoft 365 & Office",
         "entra": "🔐 Microsoft Entra",
@@ -572,10 +626,10 @@ def build_m365_panel_html(m365_status: dict, articles: list[dict], now_utc: date
         and any(k in f"{a['title']} {a['summary']}".lower() for k in ["outage", "down", "service health", "degradation", "incident", "unavailable"])
     ][:3]
 
-    # Če novice poročajo o svežem izpadu M365 v zadnjih 24h, dvignemo opozorilo tudi če status page zamuja
     recent_24h_outage = any(a["published"] >= (now_utc - timedelta(hours=24)) for a in outage_news)
     if m365_status["state"] == "ok" and recent_24h_outage:
         m365_status["state"] = "warning"
+        m365_status["active_count"] = max(1, m365_status.get("active_count", 0))
         m365_status["headline"] = "Poročila o možnih motnjah M365"
         m365_status["details"] = outage_news[0]["title"]
 
@@ -621,14 +675,15 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     sources_modal_body = build_sources_html(source_stats)
     m365_panel_html = build_m365_panel_html(m365_status, articles, now_utc)
 
+    active_alerts = m365_status.get("active_count", 0)
     if m365_status["state"] == "warning":
         m365_btn_cls = "health-warn"
-        m365_dot = "⚠️"
-        m365_label = f"MS365 Health: {m365_status['headline'][:34]}..." if len(m365_status["headline"]) > 34 else f"MS365 Health: {m365_status['headline']}"
+        m365_dot = '<span class="dot-warn"></span>'
+        m365_label = f"MS365 Health ({max(1, active_alerts)})"
     elif m365_status["state"] == "ok":
         m365_btn_cls = "health-ok"
         m365_dot = '<span class="dot-ok"></span>'
-        m365_label = "MS365 Health: OK"
+        m365_label = "MS365 Health: OK (0)"
     else:
         m365_btn_cls = "health-unk"
         m365_dot = "❔"
@@ -639,7 +694,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 
     cards_html = []
     for art in articles:
-        cat = art["category"]
+        pill_key = art.get("pill_override") or art["category"]
         cats_str = " ".join(sorted(art["categories"]))
         score = art["score"]
         ts = int(art["published"].timestamp())
@@ -654,6 +709,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         cat_labels = {
             "critical": ("🔴 Varnostno opozorilo", "cat-critical"),
             "malware": ("🦠 Virus & Malware", "cat-malware"),
+            "darkweb": ("🕵️ Darkweb & Uhani", "cat-darkweb"),
             "win11": ("🪟 Windows 11", "cat-win11"),
             "windows": ("🪟 Windows & Patching", "cat-windows"),
             "m365": (f"{cloud_svg} Microsoft 365", "cat-m365"),
@@ -663,7 +719,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
             "android": ("📱 Android", "cat-android"),
             "iphone": ("🍎 iPhone", "cat-iphone"),
         }
-        cat_text, cat_cls = cat_labels.get(cat, ("📰 Novice", "cat-cyber"))
+        cat_text, cat_cls = cat_labels.get(pill_key, ("📰 Novice", "cat-cyber"))
 
         tags_html = "".join(f'<span class="tag">{html.escape(t)}</span>' for t in art["tags"])
         also_html = ""
@@ -812,7 +868,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       font-size: 0.87rem;
       margin-top: 2px;
     }
-   .header-right {
+    .header-right {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -855,7 +911,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     }
     body.light .health-btn.health-ok { color: #15803d; }
     .health-btn.health-warn {
-      border-color: rgba(239, 68, 68, 0.75);
+      border-color: rgba(239, 68, 68, 0.78);
       background: rgba(239, 68, 68, 0.13);
       color: #fca5a5;
     }
@@ -942,7 +998,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     .tab-btn {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
@@ -1041,7 +1097,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       background: var(--surface-hover);
     }
 
-/* Prebrani članki: skrčeni + dobro viden poševni napis PREBRANO */
+    /* Prebrani članki: skrčeni + dobro viden poševni napis PREBRANO */
     .card.is-read {
       overflow: hidden;
       padding: 11px 16px;
@@ -1082,6 +1138,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       color: #16a34a;
       opacity: 0.32;
     }
+
     .card-meta {
       display: flex;
       flex-wrap: wrap;
@@ -1104,6 +1161,8 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     }
     .cat-critical { background: rgba(239,68,68,0.16); color: #f87171; }
     .cat-malware { background: rgba(244,63,94,0.16); color: #fb7185; }
+    .cat-darkweb { background: rgba(148,163,184,0.16); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.3); }
+    body.light .cat-darkweb { color: #1e293b; }
     .cat-win11 { background: rgba(56,189,248,0.18); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); }
     .cat-windows { background: rgba(14,165,233,0.14); color: #60a5fa; }
     .cat-m365 { background: rgba(56,189,248,0.14); color: #7dd3fc; }
@@ -1126,11 +1185,6 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       background: linear-gradient(135deg, #ef4444, #dc2626);
       color: #fff;
       box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
-      animation: urgentGlow 2s ease-in-out infinite;
-    }
-    @keyframes urgentGlow {
-      0%, 100% { box-shadow: 0 0 5px rgba(239, 68, 68, 0.45); transform: scale(1); }
-      50% { box-shadow: 0 0 13px rgba(248, 113, 113, 0.9); transform: scale(1.04); }
     }
     .badge-imp { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
     .card-title {
@@ -1274,7 +1328,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
           <div class="subtitle">Zadnja osvežitev: <strong>__NOW_LOCAL__</strong></div>
         </div>
       </div>
-<div class="header-right">
+      <div class="header-right">
         <div class="stats">
           <div class="stat-box">👁️ <strong id="visibleCount">__TOTAL_COUNT__</strong> / __TOTAL_COUNT__</div>
           <div class="stat-box">🔥 Nujno: <strong>__URGENT_COUNT__</strong></div>
@@ -1295,8 +1349,8 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         <button class="tab-btn active" onclick="setCategory('all', this, 'Vse kategorije')">Vse</button>
         <button class="tab-btn" onclick="setCategory('critical', this, '🔴 Kritično')"><span class="crit-dot"></span> Kritično</button>
         <button class="tab-btn" onclick="setCategory('malware', this, '🦠 Virus & Malware')">🦠 Virus &amp; Malware</button>
-        <button class="tab-btn" onclick="setCategory('win11', this, '🪟 Windows 11')">🪟 Windows 11</button>
-        <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows')">🪟 Windows</button>
+        <button class="tab-btn" onclick="setCategory('darkweb', this, '🕵️ Darkweb')">🕵️ Darkweb</button>
+        <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows & Win 11')">🪟 Windows &amp; Win 11</button>
         <button class="tab-btn" onclick="setCategory('m365', this, '☁️ Microsoft 365')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg> M365</button>
         <button class="tab-btn" onclick="setCategory('entra', this, '🔐 MS Entra')">🔐 MS Entra</button>
         <button class="tab-btn" onclick="setCategory('cyber', this, '🛡️ Cyber Security')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg> Cyber</button>
@@ -1305,7 +1359,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         <button class="tab-btn" onclick="setCategory('iphone', this, '🍎 iPhone')">🍎 iPhone</button>
       </div>
       <div class="right-controls">
-        <input type="search" id="searchInput" placeholder="Išči (npr. Viber, Entra, iOS, CVE)..." oninput="applyFilters()">
+        <input type="search" id="searchInput" placeholder="Išči (npr. Darkweb, Viber, Win 11, CVE)..." oninput="applyFilters()">
         <select id="daysSelect" onchange="applyFilters()" title="Časovno obdobje">
           <option value="7">Zadnjih 7 dni</option>
           <option value="3">Zadnje 3 dni</option>
