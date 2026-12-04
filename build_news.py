@@ -545,10 +545,11 @@ def fetch_m365_status(now_utc: datetime) -> dict:
 
 
 def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
-    """Preveri status storitev na status.impossiblecloud.com (Atlassian Statuspage / fallback)."""
+    """Preveri status storitev na status.impossiblecloud.com (vključno z 24h opozorilom)."""
     result = {
-        "state": "unknown",  # ok | warning | unknown
+        "state": "unknown",  # ok | recent | warning | unknown
         "active_count": 0,
+        "recent_24h_count": 0,
         "headline": "Statusa ni bilo mogoče preveriti",
         "headline_en": "Unable to verify status",
         "details": "Kliknite povezavo za neposreden vpogled na status.impossiblecloud.com.",
@@ -558,8 +559,8 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
         "incidents": [],
     }
     cutoff_7d = now_utc - timedelta(days=7)
+    cutoff_24h = now_utc - timedelta(hours=24)
 
-    # 1. Atlassian Statuspage API v2 summary
     try:
         r = requests.get("https://status.impossiblecloud.com/api/v2/summary.json", headers=HEADERS, timeout=14)
         if r.status_code == 200:
@@ -568,7 +569,6 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
             indicator = str(status_obj.get("indicator", "none")).lower()
             desc = str(status_obj.get("description", "All Systems Operational"))
 
-            # Komponente
             comps = []
             degraded_comps = []
             for c in data.get("components", []):
@@ -581,7 +581,6 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
                     degraded_comps.append(f"{cname} ({cstatus})")
             result["components"] = comps
 
-            # Aktivni incidenti in vzdrževanja
             active_incs = []
             for inc in data.get("incidents", []):
                 inc_name = inc.get("name", "Incident")
@@ -613,9 +612,9 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
                 result["headline_en"] = "All Systems Operational"
                 result["details"] = f"Status: {desc} ({len(comps)} komponent preverjenih)."
                 result["details_en"] = f"Status: {desc} ({len(comps)} components checked)."
-# Dodamo še nedavne incidente iz zadnjih 7 dni (ter štejemo zadnjih 24 ur)
+
+            # Nedavni incidenti iz zadnjih 7 dni + štetje zadnjih 24 ur
             try:
-                cutoff_24h = now_utc - timedelta(hours=24)
                 r_inc = requests.get("https://status.impossiblecloud.com/api/v2/incidents.json", headers=HEADERS, timeout=14)
                 if r_inc.status_code == 200:
                     inc_data = r_inc.json()
@@ -663,11 +662,11 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
                             result["details_en"] = f"Latest event: {recent_list[0]['title']}"
             except Exception as e:
                 print(f"[OPOZORILO] Impossible Cloud incidents.json: {e}")
+
             return result
     except Exception as e:
         print(f"[OPOZORILO] Impossible Cloud v2 summary: {e}")
 
-    # 2. Rezervni RSS/Atom poskus (history.atom / history.rss)
     for feed_url in ("https://status.impossiblecloud.com/history.atom", "https://status.impossiblecloud.com/history.rss"):
         try:
             r_feed = requests.get(feed_url, headers=HEADERS, timeout=12)
@@ -678,6 +677,7 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
                 result["headline_en"] = "Checked via status RSS"
                 recent_list = []
                 active_cnt = 0
+                recent_24h = 0
                 for entry in parsed.entries[:6]:
                     t_struct = entry.get("published_parsed") or entry.get("updated_parsed")
                     if not t_struct:
@@ -685,6 +685,8 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
                     dt = datetime(*t_struct[:6], tzinfo=timezone.utc)
                     if dt < cutoff_7d:
                         continue
+                    if dt >= cutoff_24h:
+                        recent_24h += 1
                     t_txt = clean_html(entry.get("title", "Obvestilo"))
                     s_txt = clean_html(entry.get("summary") or entry.get("description") or "")
                     blob = f"{t_txt} {s_txt}".lower()
@@ -699,12 +701,19 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
                     })
                 result["incidents"] = recent_list[:5]
                 result["active_count"] = active_cnt
+                result["recent_24h_count"] = recent_24h
                 if active_cnt > 0:
                     result["state"] = "warning"
                     result["headline"] = recent_list[0]["title"]
                     result["headline_en"] = recent_list[0]["title"]
                     result["details"] = recent_list[0]["summary"]
                     result["details_en"] = recent_list[0]["summary"]
+                elif recent_24h > 0:
+                    result["state"] = "recent"
+                    result["headline"] = "Nedavni incident v zadnjih 24 urah (razrešen)"
+                    result["headline_en"] = "Recent incident in the last 24h (resolved)"
+                    result["details"] = recent_list[0]["title"]
+                    result["details_en"] = recent_list[0]["title"]
                 else:
                     result["details"] = "Trenutno ni aktivnih incidentov."
                     result["details_en"] = "No active incidents right now."
@@ -1089,6 +1098,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         ic_btn_cls = "health-unk"
         ic_dot = "❔"
         ic_label = "Impossible Cloud"
+
     cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>'
     cyber_shield_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e" aria-hidden="true"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg>'
 
@@ -1323,32 +1333,32 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       color: #4ade80;
     }
     body.light .health-btn.health-ok { color: #15803d; }
-.health-btn.health-warn {
-      border-color: rgba(239, 68, 68, 0.78);
-      background: rgba(239, 68, 68, 0.13);
-      color: #fca5a5;
-    }
-    body.light .health-btn.health-warn { color: #b91c1c; }
     .health-btn.health-recent {
       border-color: rgba(245, 158, 11, 0.78);
       background: rgba(245, 158, 11, 0.13);
       color: #fbbf24;
     }
     body.light .health-btn.health-recent { color: #b45309; }
-    .dot-recent {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #f59e0b;
-      box-shadow: 0 0 8px #f59e0b;
-      display: inline-block;
+    .health-btn.health-warn {
+      border-color: rgba(239, 68, 68, 0.78);
+      background: rgba(239, 68, 68, 0.13);
+      color: #fca5a5;
     }
+    body.light .health-btn.health-warn { color: #b91c1c; }
     .dot-ok {
       width: 9px;
       height: 9px;
       border-radius: 50%;
       background: #22c55e;
       box-shadow: 0 0 8px #22c55e;
+      display: inline-block;
+    }
+    .dot-recent {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b;
       display: inline-block;
     }
     .dot-warn {
@@ -1771,7 +1781,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     .src-name { color: var(--text); }
     .src-count { font-size: 0.78rem; white-space: nowrap; }
 
-@media (max-width: 600px) {
+    @media (max-width: 600px) {
       .grid { grid-template-columns: 1fr; }
       .controls input[type="search"] { width: 100%; }
       h1.radar-title { font-size: 1.42rem; }
@@ -1779,11 +1789,10 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     }
 __WINTER_CSS__
   </style>
-  </style>
 </head>
 <body>
   <div class="container">
-<header>
+    <header>
       __WINTER_SLEIGH__
       <div class="brand">
         <div class="shield-wrap" aria-hidden="true">
@@ -2079,14 +2088,14 @@ __WINTER_CSS__
 
     sortCards();
     applyFilters();
-if (currentLang === 'en') applyLanguage();
+    if (currentLang === 'en') applyLanguage();
   </script>
 __WINTER_SNOW__
 </body>
 </html>
 """
 
-if WINTER_THEME:
+    if WINTER_THEME:
         winter_css = """
     header { position: relative; overflow: hidden; }
     header .brand, header .header-right { position: relative; z-index: 2; }
@@ -2137,26 +2146,20 @@ if WINTER_THEME:
               <stop offset="100%" stop-color="#4ade80" stop-opacity="0.95"/>
             </linearGradient>
           </defs>
-          <!-- Cyber sled -->
           <circle cx="8" cy="48" r="1.4" fill="#38bdf8" opacity="0.5"/>
           <circle cx="15" cy="42" r="1.1" fill="#4ade80" opacity="0.45"/>
           <circle cx="4" cy="54" r="1" fill="#4ade80" opacity="0.35"/>
-          <!-- Sani -->
           <path d="M18 53 Q26 58 40 56 L86 56 Q95 56 99 49" stroke="url(#holoGrad)" stroke-width="1.8" stroke-linecap="round"/>
           <path d="M36 56 L40 46 M72 56 L76 46" stroke="url(#holoGrad)" stroke-width="1.4"/>
           <path d="M24 34 Q22 46 36 47 L80 47 Q90 45 90 36 L78 36 Q71 42 58 40 Q45 36 40 27 Z" fill="rgba(56,189,248,0.14)" stroke="url(#holoGrad)" stroke-width="1.5"/>
-          <!-- Božiček & darila -->
           <path d="M28 33 Q30 23 39 26 L41 34" fill="rgba(74,222,128,0.16)" stroke="url(#holoGrad)" stroke-width="1.3"/>
           <circle cx="47" cy="21" r="3.6" fill="rgba(56,189,248,0.2)" stroke="url(#holoGrad)" stroke-width="1.3"/>
           <path d="M43 18 L47 11 L52 18" stroke="url(#holoGrad)" stroke-width="1.3" stroke-linejoin="round"/>
           <path d="M41 35 Q45 25 53 27 L60 31" stroke="url(#holoGrad)" stroke-width="1.5" stroke-linecap="round"/>
-          <!-- Vajeti -->
           <path d="M60 31 Q105 37 154 32" stroke="#38bdf8" stroke-width="0.9" stroke-dasharray="3 2" opacity="0.7"/>
           <path d="M60 31 Q122 40 206 30" stroke="#4ade80" stroke-width="0.9" stroke-dasharray="3 2" opacity="0.7"/>
-          <!-- Jelen 1 -->
           <path d="M138 38 Q150 32 162 36 L170 24 L178 24 L176 28 L170 30 L166 41 L164 53 M162 41 L158 52 M142 41 L138 53 M144 41 L148 52" stroke="url(#holoGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M171 24 L169 14 M170 18 L175 16 M173 24 L177 15" stroke="url(#holoGrad)" stroke-width="1.2" stroke-linecap="round"/>
-          <!-- Jelen 2 (vodilni) -->
           <path d="M192 35 Q204 29 216 33 L224 21 L232 21 L230 25 L224 27 L220 38 L218 50 M216 38 L212 49 M196 38 L192 50 M198 38 L202 49" stroke="url(#holoGrad)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M225 21 L223 11 M224 15 L229 13 M227 21 L231 12" stroke="url(#holoGrad)" stroke-width="1.2" stroke-linecap="round"/>
           <circle cx="233" cy="23" r="2" fill="#4ade80"/>
@@ -2229,6 +2232,7 @@ if WINTER_THEME:
         .replace("__WINTER_SLEIGH__", winter_sleigh)
         .replace("__WINTER_SNOW__", winter_snow)
     )
+
 
 def main():
     now_utc = datetime.now(timezone.utc)
