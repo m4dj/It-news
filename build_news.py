@@ -1117,25 +1117,24 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         m365_btn_cls = "health-unk"
         m365_dot = "❔"
         m365_label = "MS365 Health"
-
+ic_cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#ffffff" stroke="rgba(100,116,139,0.55)" stroke-width="1.2" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>'
     ic_alerts = ic_status.get("active_count", 0)
     if ic_status["state"] == "warning":
         ic_btn_cls = "health-warn"
         ic_dot = '<span class="dot-warn"></span>'
-        ic_label = f"Impossible Cloud ({max(1, ic_alerts)})"
+        ic_label = f"Impossible {ic_cloud_svg} ({max(1, ic_alerts)})"
     elif ic_status["state"] == "recent":
         ic_btn_cls = "health-recent"
         ic_dot = '<span class="dot-recent"></span>'
-        ic_label = f"Impossible Cloud: OK (24h: {ic_status.get('recent_24h_count', 1)})"
+        ic_label = f"Impossible {ic_cloud_svg}: OK (24h: {ic_status.get('recent_24h_count', 1)})"
     elif ic_status["state"] == "ok":
         ic_btn_cls = "health-ok"
         ic_dot = '<span class="dot-ok"></span>'
-        ic_label = "Impossible Cloud: OK (0)"
+        ic_label = f"Impossible {ic_cloud_svg}: OK (0)"
     else:
         ic_btn_cls = "health-unk"
         ic_dot = "❔"
-        ic_label = "Impossible Cloud"
-
+        ic_label = f"Impossible {ic_cloud_svg}"
     cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>'
     cyber_shield_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e" aria-hidden="true"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg>'
     share_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>'
@@ -1968,13 +1967,15 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     }
     .src-name { color: var(--text); }
     .src-count { font-size: 0.78rem; white-space: nowrap; }
-
-    @media (max-width: 600px) {
+@media (max-width: 600px) {
       .grid { grid-template-columns: 1fr; }
       .controls input[type="search"] { width: 100%; }
       header { padding: 12px; gap: 10px; }
       h1.radar-title { font-size: 1.42rem; }
       .subtitle { font-size: 0.8rem; }
+      .health-row { flex-wrap: nowrap; gap: 6px; width: 100%; }
+      .health-btn { padding: 5px 8px; font-size: 0.72rem; gap: 5px; white-space: nowrap; }
+      .health-btn .ico-svg { width: 12px; height: 12px; }
       .card.is-read::after { font-size: 1.4rem; letter-spacing: 0.28em; }
     }
 __WINTER_CSS__
@@ -2508,7 +2509,7 @@ __WINTER_SNOW__
         .replace("__M365_PANEL_HTML__", m365_panel_html)
         .replace("__IC_BTN_CLASS__", ic_btn_cls)
         .replace("__IC_DOT__", ic_dot)
-        .replace("__IC_LABEL__", html.escape(ic_label))
+        .replace("__IC_LABEL__", ic_label)
         .replace("__IC_PANEL_HTML__", ic_panel_html)
         .replace("__CARDS_HTML__", cards_joined)
         .replace("__SOURCES_HTML__", sources_modal_body)
