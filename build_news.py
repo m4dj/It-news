@@ -578,7 +578,7 @@ def fetch_m365_status(now_utc: datetime) -> dict:
         result["details"] = "Na javnem portalu status.cloud.microsoft trenutno ni aktivnih globalnih izpadov."
         result["details_en"] = "No active global outages reported on status.cloud.microsoft."
 
-    result["updated"] = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%Y ob %H:%M")
+    result["updated"] = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M")
     return result
 
 
@@ -592,7 +592,7 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
         "headline_en": "Unable to verify status",
         "details": "Kliknite povezavo za neposreden vpogled na status.impossiblecloud.com.",
         "details_en": "Click the link to view status.impossiblecloud.com directly.",
-        "updated": now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%Y ob %H:%M"),
+        "updated": now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M"),
         "components": [],
         "incidents": [],
     }
@@ -1094,7 +1094,7 @@ def build_ic_panel_html(ic_status: dict) -> str:
 
 
 def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict, ic_status: dict, now_utc: datetime) -> str:
-now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M")
+    now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M")
     now_local_en = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y at %H:%M")
     total_count = len(articles)
     urgent_count = sum(1 for a in articles if a["score"] >= 75)
@@ -1176,7 +1176,7 @@ now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M")
             others = ", ".join(html.escape(s) for s in art["also_reported"][:4])
             also_html = f'<div class="also"><span class="i18n" data-sl="Poročajo tudi:" data-en="Also reported by:">Poročajo tudi:</span> <span>{others}</span></div>'
 
-        local_dt_str = art["published"].astimezone(LOCAL_TZ).strftime("%d.%m.%Y %H:%M")
+        local_dt_str = art["published"].astimezone(LOCAL_TZ).strftime("%d.%m.%y %H:%M")
         ago_sl, ago_en = format_time_ago_pair(art["published"], now_utc)
         link_esc = html.escape(art["link"])
         title_esc = html.escape(art["title"])
@@ -1290,15 +1290,13 @@ now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M")
       z-index: 2;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
       flex: 1 1 auto;
       min-width: 0;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 12px;
       min-width: 0;
     }
     .shield-wrap {
@@ -1336,7 +1334,7 @@ now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M")
     h1.radar-title {
       margin: 0;
       font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 1.66rem;
+      font-size: 1.7rem;
       font-weight: 700;
       letter-spacing: -0.025em;
       background: var(--title-grad);
@@ -1353,11 +1351,11 @@ now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M")
     }
     .subtitle {
       color: var(--muted);
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       margin-top: 2px;
     }
 
- /* Kompakten mini radar + Next scan at ura v vrstici health gumbov */
+    /* Kompakten mini radar + Next scan at ura v vrstici health gumbov */
     .radar-widget {
       display: inline-flex;
       align-items: center;
@@ -1417,6 +1415,7 @@ now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M")
       flex-wrap: wrap;
       gap: 8px;
       justify-content: flex-end;
+      align-items: center;
     }
     @media (max-width: 820px) {
       .header-main { width: 100%; }
@@ -1973,7 +1972,8 @@ now_local = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M")
     }
     .src-name { color: var(--text); }
     .src-count { font-size: 0.78rem; white-space: nowrap; }
-@media (max-width: 600px) {
+
+    @media (max-width: 600px) {
       .grid { grid-template-columns: 1fr; }
       .controls input[type="search"] { width: 100%; }
       header { padding: 12px; gap: 10px; }
@@ -1988,7 +1988,7 @@ __WINTER_CSS__
   <div class="container">
     <header>
       __WINTER_SLEIGH__
-    <div class="header-main">
+      <div class="header-main">
         <div class="brand">
           <div class="shield-wrap" aria-hidden="true">
             <span class="shield-ring"></span>
@@ -2179,7 +2179,8 @@ __WINTER_CSS__
       updateNextScan();
       if (briefingOpen) renderBriefing();
     }
-function updateNextScan() {
+
+    function updateNextScan() {
       const now = new Date();
       const nextUtcHour = (Math.floor(now.getUTCHours() / 4) + 1) * 4;
       const nextScan = new Date(Date.UTC(
@@ -2192,6 +2193,7 @@ function updateNextScan() {
       const atEl = document.getElementById('nextScanAt');
       if (atEl) atEl.textContent = localTime;
     }
+
     async function shareArticle(btn) {
       const card = btn.closest('.card');
       const title = card.dataset.title;
@@ -2373,7 +2375,7 @@ function updateNextScan() {
     sortCards();
     applyFilters();
     updateNextScan();
-    setInterval(updateNextScan, 1000);
+    setInterval(updateNextScan, 30000);
     if (currentLang === 'en') applyLanguage();
   </script>
 __WINTER_SNOW__
