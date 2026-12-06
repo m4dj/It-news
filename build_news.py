@@ -1354,27 +1354,27 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       font-size: 0.85rem;
       margin-top: 2px;
     }
-
-    /* Kompakten mini radar + Next scan at ura v vrstici health gumbov */
+/* Kompakten mini radar + Next scan pod napisom Zadnja osvežitev */
     .radar-widget {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      background: rgba(11, 15, 23, 0.6);
-      font-size: 0.76rem;
-      line-height: 1.2;
-      flex-shrink: 0;
+      margin-top: 6px;
+      padding: 3px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      background: rgba(11, 15, 23, 0.45);
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.25;
     }
     body.light .radar-widget {
       background: rgba(241, 245, 249, 0.9);
-      border-color: rgba(2, 132, 199, 0.28);
+      border-color: rgba(2, 132, 199, 0.25);
     }
     .radar-mini-svg {
-      width: 20px;
-      height: 20px;
+      width: 17px;
+      height: 17px;
       flex-shrink: 0;
     }
     .radar-sweep {
@@ -1392,16 +1392,12 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       0%, 20% { opacity: 0.95; r: 2; }
       70%, 100% { opacity: 0.15; r: 1.3; }
     }
-    .radar-lbl {
-      color: var(--muted);
+    .radar-lbl, .radar-at {
+      color: inherit;
+      font-family: inherit;
+      font-weight: 500;
+      font-size: inherit;
     }
-    .radar-at {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-weight: 700;
-      color: #4ade80;
-    }
-    body.light .radar-at { color: #15803d; }
-
     .header-right {
       position: relative;
       z-index: 2;
@@ -1996,11 +1992,28 @@ __WINTER_CSS__
               <path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2zm-1.05 13.54l-3.3-3.3 1.41-1.41 1.89 1.88 4.44-4.44 1.41 1.42-5.85 5.85z"/>
             </svg>
           </div>
-          <div>
+     <div>
             <h1 class="radar-title">IT &amp; Security Radar</h1>
             <div class="subtitle">
               <span class="i18n" data-sl="Zadnja osvežitev:" data-en="Last updated:">Zadnja osvežitev:</span>
               <strong class="i18n" data-sl="__NOW_LOCAL__" data-en="__NOW_LOCAL_EN__">__NOW_LOCAL__</strong>
+            </div>
+            <div class="radar-widget" id="radarWidget" title="Samodejno osveževanje vsake 4 ure">
+              <svg class="radar-mini-svg" viewBox="0 0 40 40" aria-hidden="true">
+                <circle cx="20" cy="20" r="17" fill="rgba(16,185,129,0.06)" stroke="rgba(56,189,248,0.38)" stroke-width="1"/>
+                <circle cx="20" cy="20" r="10.5" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="0.9"/>
+                <circle cx="20" cy="20" r="4" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="0.9"/>
+                <line x1="20" y1="3" x2="20" y2="37" stroke="rgba(56,189,248,0.16)" stroke-width="0.8"/>
+                <line x1="3" y1="20" x2="37" y2="20" stroke="rgba(56,189,248,0.16)" stroke-width="0.8"/>
+                <g class="radar-sweep">
+                  <path d="M20 20 L20 3 A17 17 0 0 1 35 12 Z" fill="rgba(74,222,128,0.32)"/>
+                  <line x1="20" y1="20" x2="20" y2="3" stroke="#4ade80" stroke-width="1.5" stroke-linecap="round"/>
+                </g>
+                <circle cx="27" cy="13" r="1.6" fill="#4ade80" class="radar-blip"/>
+                <circle cx="20" cy="20" r="1.8" fill="#38bdf8"/>
+              </svg>
+              <span class="radar-lbl i18n" data-sl="Next scan ob" data-en="Next scan at">Next scan ob</span>
+              <span class="radar-at" id="nextScanAt">--:--</span>
             </div>
           </div>
         </div>
@@ -2018,23 +2031,6 @@ __WINTER_CSS__
           <button class="health-btn __IC_BTN_CLASS__" onclick="toggleHealthPanel('ic')" title="Impossible Cloud Status">
             __IC_DOT__ <span>__IC_LABEL__</span> ▾
           </button>
-          <div class="radar-widget" id="radarWidget" title="Samodejno osveževanje vsake 4 ure">
-            <svg class="radar-mini-svg" viewBox="0 0 40 40" aria-hidden="true">
-              <circle cx="20" cy="20" r="17" fill="rgba(16,185,129,0.06)" stroke="rgba(56,189,248,0.38)" stroke-width="1"/>
-              <circle cx="20" cy="20" r="10.5" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="0.9"/>
-              <circle cx="20" cy="20" r="4" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="0.9"/>
-              <line x1="20" y1="3" x2="20" y2="37" stroke="rgba(56,189,248,0.16)" stroke-width="0.8"/>
-              <line x1="3" y1="20" x2="37" y2="20" stroke="rgba(56,189,248,0.16)" stroke-width="0.8"/>
-              <g class="radar-sweep">
-                <path d="M20 20 L20 3 A17 17 0 0 1 35 12 Z" fill="rgba(74,222,128,0.32)"/>
-                <line x1="20" y1="20" x2="20" y2="3" stroke="#4ade80" stroke-width="1.5" stroke-linecap="round"/>
-              </g>
-              <circle cx="27" cy="13" r="1.6" fill="#4ade80" class="radar-blip"/>
-              <circle cx="20" cy="20" r="1.8" fill="#38bdf8"/>
-            </svg>
-            <span class="radar-lbl i18n" data-sl="Next scan ob" data-en="Next scan at">Next scan ob</span>
-            <span class="radar-at" id="nextScanAt">--:--</span>
-          </div>
         </div>
       </div>
     </header>
