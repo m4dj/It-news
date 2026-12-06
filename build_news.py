@@ -1,3 +1,4 @@
+```python
 import os
 import re
 import html
@@ -213,6 +214,8 @@ def _dist_to_seg(px: float, py: float, x1: float, y1: float, x2: float, y2: floa
         return math.hypot(px - x1, py - y1)
     t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
     return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+
 def _render_shield_rgba(size: int, transparent_outside: bool = True) -> list[bytes]:
     pts = [
         (0.0, -0.68), (0.56, -0.46), (0.56, -0.02), (0.48, 0.26),
@@ -221,7 +224,7 @@ def _render_shield_rgba(size: int, transparent_outside: bool = True) -> list[byt
     ]
     n_pts = len(pts)
     aa = 2.4 / size
-    shield_scale = 0.66  # Manjši ščit znotraj zaobljenega cyber okvirja
+    shield_scale = 0.66
     aa_s = aa / shield_scale
 
     box_half = 0.91 if transparent_outside else 0.80
@@ -234,7 +237,6 @@ def _render_shield_rgba(size: int, transparent_outside: bool = True) -> list[byt
         for x in range(size):
             nx = (x + 0.5) / size * 2.0 - 1.0
 
-            # Razdalja do zaobljenega Android okvirja
             qx = abs(nx) - (box_half - box_rad)
             qy = abs(ny) - (box_half - box_rad)
             d_box = math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - box_rad
@@ -248,14 +250,12 @@ def _render_shield_rgba(size: int, transparent_outside: bool = True) -> list[byt
             else:
                 box_a = 1.0
 
-            # Temno cyber ozadje z rahlim modro-zelenim sijem v sredini
             r2 = nx * nx + ny * ny
             glow = max(0.0, 1.0 - r2 * 1.45)
             out_r = 11 + int(10 * glow)
             out_g = 15 + int(42 * glow)
             out_b = 23 + int(34 * glow)
 
-            # Tanka svetleča cyber obroba zaobljenega okvirja
             border_dist = abs(d_box + 0.022)
             if border_dist < 0.028 and d_box <= 0.01:
                 b_a = max(0.0, min(1.0, (0.026 - border_dist) / aa))
@@ -267,7 +267,6 @@ def _render_shield_rgba(size: int, transparent_outside: bool = True) -> list[byt
                 out_g = int(out_g * (1.0 - b_a * 0.85) + br_g * (b_a * 0.85))
                 out_b = int(out_b * (1.0 - b_a * 0.85) + br_b * (b_a * 0.85))
 
-            # Manjši ščit v cyber barvah (cyan -> emerald)
             sx = nx / shield_scale
             sy = ny / shield_scale
             inside = True
@@ -347,11 +346,8 @@ def _upscale_2x(rows_256: list[bytes]) -> list[bytes]:
 
 
 def generate_pwa_assets(output_dir: str):
-    # Zaobljene ikone s prosojnimi koti za Android bližnjice
     _write_png(os.path.join(output_dir, "icon-192.png"), _render_shield_rgba(192, True), 192)
     _write_png(os.path.join(output_dir, "icon-512.png"), _upscale_2x(_render_shield_rgba(256, True)), 512)
-
-    # Polno ozadje za Apple / prilagodljive maskable ikone
     _write_png(os.path.join(output_dir, "apple-touch-icon.png"), _render_shield_rgba(192, False), 192)
     _write_png(os.path.join(output_dir, "icon-maskable-512.png"), _upscale_2x(_render_shield_rgba(256, False)), 512)
 
@@ -385,6 +381,7 @@ def generate_pwa_assets(output_dir: str):
     }
     with open(os.path.join(output_dir, "manifest.webmanifest"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
+
 
 def clean_html(raw_text: str) -> str:
     if not raw_text:
@@ -589,7 +586,7 @@ def fetch_m365_status(now_utc: datetime) -> dict:
 def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
     """Preveri status storitev na status.impossiblecloud.com (vključno z 24h opozorilom)."""
     result = {
-        "state": "unknown",  # ok | recent | warning | unknown
+        "state": "unknown",
         "active_count": 0,
         "recent_24h_count": 0,
         "headline": "Statusa ni bilo mogoče preveriti",
@@ -655,7 +652,6 @@ def fetch_impossible_cloud_status(now_utc: datetime) -> dict:
                 result["details"] = f"Status: {desc} ({len(comps)} komponent preverjenih)."
                 result["details_en"] = f"Status: {desc} ({len(comps)} components checked)."
 
-            # Nedavni incidenti iz zadnjih 7 dni + štetje zadnjih 24 ur
             try:
                 r_inc = requests.get("https://status.impossiblecloud.com/api/v2/incidents.json", headers=HEADERS, timeout=14)
                 if r_inc.status_code == 200:
@@ -1143,6 +1139,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 
     cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>'
     cyber_shield_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e" aria-hidden="true"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg>'
+    share_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>'
 
     cards_html = []
     for art in articles:
@@ -1200,8 +1197,11 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
           </h2>
           <p class="card-summary">{summary_esc}</p>
           <div class="card-footer">
-            <div class="tags">{tags_html}</div>
-            {also_html}
+            <div class="card-footer-info">
+              <div class="tags">{tags_html}</div>
+              {also_html}
+            </div>
+            <button class="share-btn" type="button" onclick="shareArticle(this)" title="Deli objavo / Share" aria-label="Deli objavo / Share">{share_svg}</button>
           </div>
         </article>
         """)
@@ -1257,20 +1257,50 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       margin: 0 auto;
       padding: 20px 16px 60px;
     }
+
+    /* Cyber ozadje za zgornjo glavo */
     header {
+      position: relative;
+      overflow: hidden;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 14px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 14px;
+      padding: 15px 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 16px;
+      background-color: var(--surface);
+      background-image:
+        radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.11), transparent 52%),
+        radial-gradient(circle at 12% 75%, rgba(34, 197, 94, 0.10), transparent 48%),
+        linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 22px 22px, 22px 22px;
+    }
+    body.light header {
+      background-image:
+        radial-gradient(circle at 82% 20%, rgba(14, 165, 233, 0.09), transparent 52%),
+        radial-gradient(circle at 12% 75%, rgba(34, 197, 94, 0.08), transparent 48%),
+        linear-gradient(rgba(14, 165, 233, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14, 165, 233, 0.06) 1px, transparent 1px);
+    }
+    .header-main {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 1 1 auto;
+      min-width: 0;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
+      min-width: 0;
     }
     .shield-wrap {
       position: relative;
@@ -1307,7 +1337,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     h1.radar-title {
       margin: 0;
       font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 1.72rem;
+      font-size: 1.66rem;
       font-weight: 700;
       letter-spacing: -0.025em;
       background: var(--title-grad);
@@ -1316,6 +1346,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       background-clip: text;
       color: transparent;
       animation: titleShimmer 6s linear infinite;
+      line-height: 1.15;
     }
     @keyframes titleShimmer {
       0% { background-position: 200% center; }
@@ -1323,10 +1354,71 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     }
     .subtitle {
       color: var(--muted);
-      font-size: 0.87rem;
+      font-size: 0.84rem;
       margin-top: 2px;
     }
+
+    /* Diskreten mini radar + odštevalnik Next scan */
+    .radar-widget {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: rgba(11, 15, 23, 0.52);
+      backdrop-filter: blur(4px);
+      flex-shrink: 0;
+    }
+    body.light .radar-widget {
+      background: rgba(241, 245, 249, 0.85);
+      border-color: rgba(2, 132, 199, 0.28);
+    }
+    .radar-mini-svg {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+    .radar-sweep {
+      transform-origin: 20px 20px;
+      animation: radarSpin 4s linear infinite;
+    }
+    @keyframes radarSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .radar-blip {
+      animation: blipFade 4s ease-out infinite;
+    }
+    @keyframes blipFade {
+      0%, 20% { opacity: 0.95; r: 2; }
+      70%, 100% { opacity: 0.15; r: 1.3; }
+    }
+    .radar-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.18;
+    }
+    .radar-lbl {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .radar-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      color: #4ade80;
+    }
+    body.light .radar-time { color: #15803d; }
+    .radar-at {
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
     .header-right {
+      position: relative;
+      z-index: 2;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -1338,8 +1430,9 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       gap: 8px;
       justify-content: flex-end;
     }
-    @media (max-width: 720px) {
-      .header-right { align-items: flex-start; }
+    @media (max-width: 820px) {
+      .header-main { width: 100%; }
+      .header-right { width: 100%; align-items: flex-start; }
       .health-row { justify-content: flex-start; }
     }
     .stats {
@@ -1348,12 +1441,13 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       flex-wrap: wrap;
     }
     .stat-box {
-      background: var(--surface);
+      background: rgba(11, 15, 23, 0.55);
       border: 1px solid var(--border);
-      padding: 6px 11px;
+      padding: 5px 10px;
       border-radius: 8px;
-      font-size: 0.83rem;
+      font-size: 0.82rem;
     }
+    body.light .stat-box { background: rgba(241, 245, 249, 0.85); }
 
     /* Health gumbi & panela */
     .health-btn {
@@ -1366,10 +1460,11 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       font-weight: 600;
       cursor: pointer;
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: rgba(11, 15, 23, 0.6);
       color: var(--text);
       transition: 0.15s;
     }
+    body.light .health-btn { background: rgba(241, 245, 249, 0.9); }
     .health-btn.health-ok {
       border-color: rgba(34, 197, 94, 0.7);
       color: #4ade80;
@@ -1725,9 +1820,41 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     }
     .card-footer {
       display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-footer-info {
+      display: flex;
       flex-direction: column;
       gap: 6px;
+      min-width: 0;
     }
+    .share-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      cursor: pointer;
+      transition: 0.15s;
+      padding: 0;
+    }
+    .share-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+    .share-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(59, 130, 246, 0.12);
+    }
+
     .tags {
       display: flex;
       flex-wrap: wrap;
@@ -1753,7 +1880,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     .hidden { display: none !important; }
     .muted { color: var(--muted); }
 
-    /* Modal za vire */
+    /* Modal za vire in za deljenje na računalniku */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1775,6 +1902,9 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       display: flex;
       flex-direction: column;
       box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .share-modal-box {
+      max-width: 390px;
     }
     .modal-header {
       display: flex;
@@ -1800,6 +1930,39 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
       gap: 14px;
     }
+    .share-modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .share-article-title {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .share-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .share-opt-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .share-opt-btn:hover { border-color: var(--accent); color: var(--accent); }
     .src-group h4 {
       margin: 0 0 8px;
       font-size: 0.86rem;
@@ -1826,7 +1989,16 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
     @media (max-width: 600px) {
       .grid { grid-template-columns: 1fr; }
       .controls input[type="search"] { width: 100%; }
-      h1.radar-title { font-size: 1.42rem; }
+      header { padding: 12px; gap: 10px; }
+      .shield-wrap { width: 34px; height: 34px; }
+      .shield-svg { width: 27px; height: 27px; }
+      h1.radar-title { font-size: 1.24rem; }
+      .subtitle { font-size: 0.78rem; }
+      .radar-widget { padding: 5px 8px; gap: 6px; }
+      .radar-mini-svg { width: 26px; height: 26px; }
+      .radar-lbl { font-size: 0.62rem; }
+      .radar-time { font-size: 0.78rem; }
+      .radar-at { font-size: 0.63rem; }
       .card.is-read::after { font-size: 1.4rem; letter-spacing: 0.28em; }
     }
 __WINTER_CSS__
@@ -1836,18 +2008,40 @@ __WINTER_CSS__
   <div class="container">
     <header>
       __WINTER_SLEIGH__
-      <div class="brand">
-        <div class="shield-wrap" aria-hidden="true">
-          <span class="shield-ring"></span>
-          <svg class="shield-svg" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2zm-1.05 13.54l-3.3-3.3 1.41-1.41 1.89 1.88 4.44-4.44 1.41 1.42-5.85 5.85z"/>
-          </svg>
+      <div class="header-main">
+        <div class="brand">
+          <div class="shield-wrap" aria-hidden="true">
+            <span class="shield-ring"></span>
+            <svg class="shield-svg" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2zm-1.05 13.54l-3.3-3.3 1.41-1.41 1.89 1.88 4.44-4.44 1.41 1.42-5.85 5.85z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="radar-title">IT &amp; Security Radar</h1>
+            <div class="subtitle">
+              <span class="i18n" data-sl="Zadnja osvežitev:" data-en="Last updated:">Zadnja osvežitev:</span>
+              <strong class="i18n" data-sl="__NOW_LOCAL__" data-en="__NOW_LOCAL_EN__">__NOW_LOCAL__</strong>
+            </div>
+          </div>
         </div>
-        <div>
-          <h1 class="radar-title">IT &amp; Security Radar</h1>
-          <div class="subtitle">
-            <span class="i18n" data-sl="Zadnja osvežitev:" data-en="Last updated:">Zadnja osvežitev:</span>
-            <strong class="i18n" data-sl="__NOW_LOCAL__" data-en="__NOW_LOCAL_EN__">__NOW_LOCAL__</strong>
+        <div class="radar-widget" id="radarWidget" title="Samodejno osveževanje vsake 4 ure">
+          <svg class="radar-mini-svg" viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="20" cy="20" r="17" fill="rgba(16,185,129,0.06)" stroke="rgba(56,189,248,0.38)" stroke-width="1"/>
+            <circle cx="20" cy="20" r="10.5" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="0.9"/>
+            <circle cx="20" cy="20" r="4" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="0.9"/>
+            <line x1="20" y1="3" x2="20" y2="37" stroke="rgba(56,189,248,0.16)" stroke-width="0.8"/>
+            <line x1="3" y1="20" x2="37" y2="20" stroke="rgba(56,189,248,0.16)" stroke-width="0.8"/>
+            <g class="radar-sweep">
+              <path d="M20 20 L20 3 A17 17 0 0 1 35 12 Z" fill="rgba(74,222,128,0.32)"/>
+              <line x1="20" y1="20" x2="20" y2="3" stroke="#4ade80" stroke-width="1.5" stroke-linecap="round"/>
+            </g>
+            <circle cx="27" cy="13" r="1.6" fill="#4ade80" class="radar-blip"/>
+            <circle cx="20" cy="20" r="1.8" fill="#38bdf8"/>
+          </svg>
+          <div class="radar-info">
+            <span class="radar-lbl i18n" data-sl="Naslednji scan" data-en="Next scan in">Naslednji scan</span>
+            <strong class="radar-time" id="nextScanCountdown">--:--:--</strong>
+            <span class="radar-at" id="nextScanAt"></span>
           </div>
         </div>
       </div>
@@ -1929,6 +2123,25 @@ __WINTER_CSS__
     </div>
   </div>
 
+  <!-- Okno za deljenje (rezerva za računalnik, kjer ni sistemskega Share menija) -->
+  <div id="shareModal" class="modal-backdrop hidden" onclick="if(event.target === this) closeShareModal()">
+    <div class="modal-box share-modal-box" role="dialog" aria-modal="true" aria-label="Share article">
+      <div class="modal-header">
+        <h3>🔗 <span class="i18n" data-sl="Deli novico" data-en="Share article">Deli novico</span></h3>
+        <button class="modal-close" onclick="closeShareModal()">✕</button>
+      </div>
+      <div class="share-modal-body">
+        <div id="shareModalTitle" class="share-article-title"></div>
+        <div class="share-actions">
+          <a id="shareViberLink" href="#" class="share-opt-btn">💜 Viber</a>
+          <a id="shareWaLink" href="#" target="_blank" rel="noopener noreferrer" class="share-opt-btn">💚 WhatsApp</a>
+          <a id="shareMailLink" href="#" class="share-opt-btn">✉️ E-mail</a>
+          <button type="button" id="shareCopyBtn" class="share-opt-btn" onclick="copyShareUrl()">📋 <span id="shareCopyLbl">Kopiraj</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     let currentCategory = 'all';
     let currentLabelSl = 'Vse kategorije';
@@ -1936,6 +2149,7 @@ __WINTER_CSS__
     let hideRead = false;
     let briefingOpen = false;
     let currentLang = localStorage.getItem('cyber_radar_lang') || 'sl';
+    let pendingShareUrl = '';
 
     const READ_KEY = 'cyber_radar_read_urls';
     let readUrls = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
@@ -1985,7 +2199,64 @@ __WINTER_CSS__
       search.placeholder = currentLang === 'en' ? search.dataset.phEn : search.dataset.phSl;
 
       updateHideReadText();
+      updateNextScan();
       if (briefingOpen) renderBriefing();
+    }
+
+    function updateNextScan() {
+      const now = new Date();
+      const nextUtcHour = (Math.floor(now.getUTCHours() / 4) + 1) * 4;
+      const nextScan = new Date(Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        nextUtcHour, 0, 0, 0
+      ));
+      const diffSec = Math.max(0, Math.floor((nextScan - now) / 1000));
+      const h = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+      const s = String(diffSec % 60).padStart(2, '0');
+      const cdEl = document.getElementById('nextScanCountdown');
+      if (cdEl) cdEl.textContent = `${h}:${m}:${s}`;
+
+      const localTime = nextScan.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const atEl = document.getElementById('nextScanAt');
+      if (atEl) atEl.textContent = currentLang === 'en' ? `at ${localTime}` : `ob ${localTime}`;
+    }
+
+    async function shareArticle(btn) {
+      const card = btn.closest('.card');
+      const title = card.dataset.title;
+      const url = card.dataset.url;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: title, text: title, url: url });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      pendingShareUrl = url;
+      const encoded = encodeURIComponent(`${title}\n${url}`);
+      document.getElementById('shareModalTitle').textContent = title;
+      document.getElementById('shareViberLink').href = `viber://forward?text=${encoded}`;
+      document.getElementById('shareWaLink').href = `https://wa.me/?text=${encoded}`;
+      document.getElementById('shareMailLink').href = `mailto:?subject=${encodeURIComponent(title)}&body=${encoded}`;
+      document.getElementById('shareCopyLbl').textContent = currentLang === 'en' ? 'Copy link' : 'Kopiraj';
+      document.getElementById('shareModal').classList.remove('hidden');
+    }
+
+    function closeShareModal() {
+      document.getElementById('shareModal').classList.add('hidden');
+    }
+
+    async function copyShareUrl() {
+      try {
+        await navigator.clipboard.writeText(pendingShareUrl);
+        document.getElementById('shareCopyLbl').textContent = currentLang === 'en' ? 'Copied!' : 'Kopirano!';
+      } catch (e) {
+        prompt(currentLang === 'en' ? 'Copy link:' : 'Kopiraj povezavo:', pendingShareUrl);
+      }
     }
 
     function toggleHealthPanel(which) {
@@ -2009,7 +2280,10 @@ __WINTER_CSS__
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeSourcesModal();
+      if (e.key === 'Escape') {
+        closeSourcesModal();
+        closeShareModal();
+      }
     });
 
     function markRead(linkEl) {
@@ -2130,6 +2404,8 @@ __WINTER_CSS__
 
     sortCards();
     applyFilters();
+    updateNextScan();
+    setInterval(updateNextScan, 1000);
     if (currentLang === 'en') applyLanguage();
   </script>
 __WINTER_SNOW__
@@ -2139,8 +2415,7 @@ __WINTER_SNOW__
 
     if WINTER_THEME:
         winter_css = """
-    header { position: relative; overflow: hidden; }
-    header .brand, header .header-right { position: relative; z-index: 2; }
+    header .header-main, header .header-right { position: relative; z-index: 2; }
     .holo-sleigh-track {
       position: absolute;
       inset: 0;
@@ -2220,14 +2495,14 @@ __WINTER_SNOW__
         w = c.width = window.innerWidth;
         h = c.height = window.innerHeight;
       });
-const flakeCount = window.innerWidth < 600 ? 3 : 8;
+      const flakeCount = window.innerWidth < 600 ? 6 : 12;
       const flakes = Array.from({length: flakeCount}, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
-        r: 1.1 + Math.random() * 1.6,
+        r: 1.1 + Math.random() * 1.5,
         vy: 0.35 + Math.random() * 0.65,
         vx: (Math.random() - 0.5) * 0.35,
-        a: 0.18 + Math.random() * 0.32
+        a: 0.16 + Math.random() * 0.28
       }));
       function draw() {
         ctx.clearRect(0, 0, w, h);
