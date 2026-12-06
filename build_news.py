@@ -960,10 +960,10 @@ def build_sources_html(source_stats: list[dict]) -> str:
         "malware": ("🦠 Virus, Malware & Prevare", "🦠 Virus, Malware & Scams"),
         "darkweb": ("🕵️ Darkweb & Uhajanje podatkov", "🕵️ Darkweb & Data Breaches"),
         "windows": ("🪟 Windows & Windows 11", "🪟 Windows & Windows 11"),
+        "software": ("📦 Programi & Posodobitve", "📦 Software & Updates"),
         "m365": ("☁️ Microsoft 365 & Office", "☁️ Microsoft 365 & Office"),
         "entra": ("🔐 Microsoft Entra", "🔐 Microsoft Entra"),
         "cyber": ("🛡️ Cyber Security & Analize", "🛡️ Cyber Security & Analysis"),
-        "software": ("📦 Programi & Posodobitve", "📦 Software & Updates"),
         "android": ("📱 Android", "📱 Android"),
         "iphone": ("🍎 iPhone / iOS", "🍎 iPhone / iOS"),
     }
@@ -1117,7 +1117,8 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
         m365_btn_cls = "health-unk"
         m365_dot = "❔"
         m365_label = "MS365 Health"
-ic_cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#ffffff" stroke="rgba(100,116,139,0.55)" stroke-width="1.2" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>'
+
+    ic_cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#ffffff" stroke="rgba(100,116,139,0.55)" stroke-width="1.2" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>'
     ic_alerts = ic_status.get("active_count", 0)
     if ic_status["state"] == "warning":
         ic_btn_cls = "health-warn"
@@ -1135,6 +1136,7 @@ ic_cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#ffffff" stroke="
         ic_btn_cls = "health-unk"
         ic_dot = "❔"
         ic_label = f"Impossible {ic_cloud_svg}"
+
     cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>'
     cyber_shield_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e" aria-hidden="true"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg>'
     share_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>'
@@ -1353,7 +1355,8 @@ ic_cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#ffffff" stroke="
       font-size: 0.85rem;
       margin-top: 2px;
     }
-/* Kompakten mini radar + Next scan pod napisom Zadnja osvežitev */
+
+    /* Kompakten mini radar + Next scan pod napisom Zadnja osvežitev */
     .radar-widget {
       display: inline-flex;
       align-items: center;
@@ -1397,6 +1400,7 @@ ic_cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#ffffff" stroke="
       font-weight: 500;
       font-size: inherit;
     }
+
     .header-right {
       position: relative;
       z-index: 2;
@@ -1967,7 +1971,8 @@ ic_cloud_svg = '<svg class="ico-svg" viewBox="0 0 24 24" fill="#ffffff" stroke="
     }
     .src-name { color: var(--text); }
     .src-count { font-size: 0.78rem; white-space: nowrap; }
-@media (max-width: 600px) {
+
+    @media (max-width: 600px) {
       .grid { grid-template-columns: 1fr; }
       .controls input[type="search"] { width: 100%; }
       header { padding: 12px; gap: 10px; }
@@ -1993,7 +1998,7 @@ __WINTER_CSS__
               <path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2zm-1.05 13.54l-3.3-3.3 1.41-1.41 1.89 1.88 4.44-4.44 1.41 1.42-5.85 5.85z"/>
             </svg>
           </div>
-     <div>
+          <div>
             <h1 class="radar-title">IT &amp; Security Radar</h1>
             <div class="subtitle">
               <span class="i18n" data-sl="Zadnja osvežitev:" data-en="Last updated:">Zadnja osvežitev:</span>
@@ -2050,11 +2055,11 @@ __WINTER_CSS__
         <button class="tab-btn" onclick="setCategory('critical', this, '🔴 Kritično', '🔴 Critical')"><span class="crit-dot"></span> <span class="i18n" data-sl="Kritično" data-en="Critical">Kritično</span></button>
         <button class="tab-btn" onclick="setCategory('malware', this, '🦠 Virus & Malware', '🦠 Virus & Malware')">🦠 Virus &amp; Malware</button>
         <button class="tab-btn" onclick="setCategory('darkweb', this, '🕵️ Darkweb', '🕵️ Darkweb')">🕵️ Darkweb</button>
-        <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows & Win 11', '🪟 Windows & Win 11')">🪟 Windows &amp; Win 11</button>
+        <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows', '🪟 Windows')">🪟 Windows</button>
+        <button class="tab-btn" onclick="setCategory('software', this, '📦 Programi', '📦 Software')">📦 <span class="i18n" data-sl="Programi" data-en="Software">Programi</span></button>
         <button class="tab-btn" onclick="setCategory('m365', this, '☁️ Microsoft 365', '☁️ Microsoft 365')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg> M365</button>
         <button class="tab-btn" onclick="setCategory('entra', this, '🔐 MS Entra', '🔐 MS Entra')">🔐 MS Entra</button>
         <button class="tab-btn" onclick="setCategory('cyber', this, '🛡️ Cyber Security', '🛡️ Cyber Security')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg> Cyber</button>
-        <button class="tab-btn" onclick="setCategory('software', this, '📦 Programi', '📦 Software')">📦 <span class="i18n" data-sl="Programi" data-en="Software">Programi</span></button>
         <button class="tab-btn" onclick="setCategory('android', this, '📱 Android', '📱 Android')">📱 Android</button>
         <button class="tab-btn" onclick="setCategory('iphone', this, '🍎 iPhone', '🍎 iPhone')">🍎 iPhone</button>
       </div>
