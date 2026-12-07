@@ -1733,8 +1733,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       border-color: var(--accent);
       background: var(--surface-hover);
     }
-
-    /* Prebrani članki: skrčeni + dobro viden PREBRANO na sredini */
+/* Prebrani članki: skrčeni + dobro viden PREBRANO na sredini + aktiven gumb za deljenje */
     .card.is-read {
       overflow: hidden;
       padding: 13px 16px;
@@ -1742,7 +1741,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       justify-content: center;
     }
     .card.is-read .card-summary,
-    .card.is-read .card-footer {
+    .card.is-read .card-footer-info {
       display: none;
     }
     .card.is-read .card-meta {
@@ -1755,6 +1754,12 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
       position: relative;
       z-index: 2;
       opacity: 0.72;
+    }
+    .card.is-read .card-footer {
+      justify-content: flex-end;
+      margin-top: 4px;
+      position: relative;
+      z-index: 2;
     }
     .card.is-read::after {
       content: "PREBRANO";
