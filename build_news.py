@@ -101,13 +101,27 @@ FEEDS = [
     {"name": "Petri IT", "url": "https://petri.com/feed/", "category": "m365", "priority": 8, "max_items": 15},
     {"name": "M365 Blog", "url": "https://www.microsoft.com/en-us/microsoft-365/blog/feed/", "category": "m365", "priority": 7, "max_items": 12},
 
-    # 🔐 Microsoft Entra (Identiteta & Dostop)
+    # 🔐 Microsoft Azure & Entra (Oblačna infrastruktura & Identiteta)
     {
         "name": "MS Entra Blog",
         "url": "https://techcommunity.microsoft.com/t5/s/gxcuf89792/rss/board?board.id=microsoft-entra-blog",
         "category": "entra",
         "priority": 10,
         "max_items": 12
+    },
+    {
+        "name": "Azure Blog",
+        "url": "https://azure.microsoft.com/en-us/blog/feed/",
+        "category": "entra",
+        "priority": 8,
+        "max_items": 10
+    },
+    {
+        "name": "Azure Updates",
+        "url": "https://www.microsoft.com/releasecommunications/api/v2/azure/rss",
+        "category": "entra",
+        "priority": 7,
+        "max_items": 10
     },
 
     # 📦 Nadgradnje programov & sistemi
@@ -187,7 +201,7 @@ CRITICAL_KEYWORDS = [
 PRODUCT_KEYWORDS = [
     ("windows 11", 18), ("24h2", 14), ("25h2", 14), ("26h1", 14), ("kb50", 14),
     ("windows 10", 12), ("windows server", 18), ("defender", 15),
-    ("microsoft 365", 16), ("office 365", 16), ("entra", 18), ("exchange", 20),
+    ("microsoft 365", 16), ("office 365", 16), ("entra", 18), ("azure", 16), ("key vault", 16), ("exchange", 20),
     ("teams", 12), ("intune", 15), ("sharepoint", 18), ("outlook", 14), ("onedrive", 12),
     ("whatsapp", 20), ("viber", 22), ("messenger", 18), ("telegram", 16), ("facebook", 14), ("instagram", 14),
     ("android", 14), ("play protect", 18), ("play store", 14), ("one ui", 12), ("pixel", 10),
@@ -429,12 +443,13 @@ def assign_extra_categories(art: dict):
     if any(k in text for k in ["microsoft 365", "office 365", "m365", "exchange online", "microsoft teams", "sharepoint", "intune", "purview", "copilot", "onedrive"]):
         cats.add("m365")
 
-    # Microsoft Entra
-    if any(k in text for k in ["entra id", "microsoft entra", "azure ad", "conditional access", "global secure access", "identity protection"]):
+  # Microsoft Azure & Entra
+    if any(k in text for k in ["entra id", "microsoft entra", "azure", "aks ", "key vault", "cosmos db", "app service", "conditional access", "global secure access", "identity protection"]):
         cats.add("entra")
-        cats.add("m365")
-        if any(k in title_low for k in ["entra", "azure ad"]) and art["category"] in ("m365", "cyber"):
+        if any(k in title_low for k in ["entra", "azure"]) and art["category"] in ("m365", "cyber"):
             art["category"] = "entra"
+        if any(k in text for k in ["entra id", "microsoft entra", "azure ad", "conditional access"]):
+            cats.add("m365")
 
     # Virus & Malware / Social Apps & Scams
     malware_markers = [
@@ -548,8 +563,38 @@ def fetch_m365_status(now_utc: datetime) -> dict:
                         "time": dt_str,
                         "resolved": False
                     })
-    except Exception as e:
+ except Exception as e:
         print(f"[OPOZORILO] MS365 RSS status: {e}")
+
+    # 3. Uradni Azure Status RSS (vpliva na jedrno infrastrukturo, Entra & M365)
+    for az_url in (
+        "https://rssfeed.azure.status.microsoft/en-us/status/feed/",
+        "https://azure.status.microsoft/en-us/status/feed/",
+    ):
+        try:
+            r_az = requests.get(az_url, headers=HEADERS, timeout=12)
+            if r_az.status_code == 200:
+                if result["state"] == "unknown":
+                    result["state"] = "ok"
+                parsed_az = feedparser.parse(r_az.content)
+                for entry in parsed_az.entries[:5]:
+                    t_struct = entry.get("published_parsed") or entry.get("updated_parsed")
+                    if not t_struct:
+                        continue
+                    dt = datetime(*t_struct[:6], tzinfo=timezone.utc)
+                    if dt >= cutoff_48h:
+                        title = clean_html(entry.get("title", "Azure Status"))
+                        desc = clean_html(entry.get("summary") or entry.get("description") or "")
+                        dt_str = dt.astimezone(LOCAL_TZ).strftime("%d.%m. %H:%M")
+                        found_items.append({
+                            "title": f"[Azure] {title}",
+                            "summary": desc,
+                            "time": dt_str,
+                            "resolved": False
+                        })
+                break
+        except Exception as e:
+            print(f"[OPOZORILO] Azure RSS status ({az_url}): {e}")
 
     if found_items:
         active_items = []
@@ -962,7 +1007,7 @@ def build_sources_html(source_stats: list[dict]) -> str:
         "windows": ("🪟 Windows & Windows 11", "🪟 Windows & Windows 11"),
         "software": ("📦 Programi & Posodobitve", "📦 Software & Updates"),
         "m365": ("☁️ Microsoft 365 & Office", "☁️ Microsoft 365 & Office"),
-        "entra": ("🔐 Microsoft Entra", "🔐 Microsoft Entra"),
+        "entra": ("🔐 Azure & Entra", "🔐 Azure & Entra"),
         "cyber": ("🛡️ Cyber Security & Analize", "🛡️ Cyber Security & Analysis"),
         "android": ("📱 Android", "📱 Android"),
         "iphone": ("🍎 iPhone / iOS", "🍎 iPhone / iOS"),
@@ -1162,7 +1207,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
             "win11": ("🪟 Windows 11", "🪟 Windows 11", "cat-win11", ""),
             "windows": ("🪟 Windows & Patching", "🪟 Windows & Patching", "cat-windows", ""),
             "m365": ("Microsoft 365", "Microsoft 365", "cat-m365", cloud_svg),
-            "entra": ("🔐 MS Entra", "🔐 MS Entra", "cat-entra", ""),
+            "entra": ("🔐 Azure & Entra", "🔐 Azure & Entra", "cat-entra", ""),
             "cyber": ("Cyber Security", "Cyber Security", "cat-cyber", cyber_shield_svg),
             "software": ("📦 Programi", "📦 Software", "cat-software", ""),
             "android": ("📱 Android", "📱 Android", "cat-android", ""),
@@ -2057,7 +2102,7 @@ __WINTER_CSS__
         <button class="tab-btn" onclick="setCategory('malware', this, '🦠 Malware', '🦠 Malware')">🦠 Malware</button>
         <button class="tab-btn" onclick="setCategory('darkweb', this, '🕵️ Darkweb', '🕵️ Darkweb')">🕵️ Darkweb</button>
         <button class="tab-btn" onclick="setCategory('m365', this, '☁️ Microsoft 365', '☁️ Microsoft 365')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg> M365</button>
-        <button class="tab-btn" onclick="setCategory('entra', this, '🔐 MS Entra', '🔐 MS Entra')">🔐 MS Entra</button>
+        <button class="tab-btn" onclick="setCategory('entra', this, '🔐 Azure & Entra', '🔐 Azure & Entra')">🔐 Azure &amp; Entra</button>
         <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows', '🪟 Windows')">🪟 Windows</button>
         <button class="tab-btn" onclick="setCategory('software', this, '📦 Programi', '📦 Software')">📦 <span class="i18n" data-sl="Programi" data-en="Software">Programi</span></button>
         <button class="tab-btn" onclick="setCategory('android', this, '📱 Android', '📱 Android')">📱 Android</button>
