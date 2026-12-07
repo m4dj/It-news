@@ -40,7 +40,7 @@ FEEDS = [
     {"name": "ZDI Advisories", "url": "https://www.zerodayinitiative.com/rss/published", "category": "critical", "priority": 7, "max_items": 12},
     {"name": "Google TAG", "url": "https://blog.google/threat-analysis-group/rss/", "category": "critical", "priority": 9, "max_items": 10},
 
-    # 🦠 Virus, Malware, Social Apps & Prevare
+    # 🦠 Malware, Social Apps & Prevare
     {"name": "ESET WeLiveSecurity", "url": "https://www.welivesecurity.com/en/rss/feed/", "category": "malware", "priority": 9, "max_items": 15},
     {"name": "Malwarebytes Labs", "url": "https://www.malwarebytes.com/blog/feed/index.xml", "category": "malware", "priority": 9, "max_items": 15},
     {"name": "Sophos Threat Research", "url": "https://news.sophos.com/en-us/category/threat-research/feed/", "category": "malware", "priority": 8, "max_items": 12},
@@ -157,7 +157,7 @@ FEEDS = [
         "exclude_keywords": COMMON_DEAL_EXCLUDE
     },
 
-    # 🍎 iPhone / iOS & Apple varnost
+    # 🍎 Apple / iOS varnost
     {
         "name": "9to5Mac",
         "url": "https://9to5mac.com/feed/",
@@ -443,7 +443,7 @@ def assign_extra_categories(art: dict):
     if any(k in text for k in ["microsoft 365", "office 365", "m365", "exchange online", "microsoft teams", "sharepoint", "intune", "purview", "copilot", "onedrive"]):
         cats.add("m365")
 
-  # Microsoft Azure & Entra
+    # Microsoft Azure & Entra
     if any(k in text for k in ["entra id", "microsoft entra", "azure", "aks ", "key vault", "cosmos db", "app service", "conditional access", "global secure access", "identity protection"]):
         cats.add("entra")
         if any(k in title_low for k in ["entra", "azure"]) and art["category"] in ("m365", "cyber"):
@@ -451,7 +451,7 @@ def assign_extra_categories(art: dict):
         if any(k in text for k in ["entra id", "microsoft entra", "azure ad", "conditional access"]):
             cats.add("m365")
 
-    # Virus & Malware / Social Apps & Scams
+    # Malware / Social Apps & Scams
     malware_markers = [
         "malware", "ransomware", "trojan", "stealer", "infostealer", "spyware",
         "botnet", "phishing", "smishing", "whatsapp", "viber", "messenger",
@@ -478,7 +478,7 @@ def assign_extra_categories(art: dict):
     if any(k in text for k in ["android", "play store", "play protect", "one ui", "google pixel", "apk malware"]):
         cats.add("android")
 
-    # iPhone / iOS
+    # Apple / iPhone / iOS
     if any(k in text for k in ["iphone", "ios ", "ipados", "webkit", "imessage", "apple zero-day", "app store"]):
         cats.add("iphone")
 
@@ -563,7 +563,7 @@ def fetch_m365_status(now_utc: datetime) -> dict:
                         "time": dt_str,
                         "resolved": False
                     })
- except Exception as e:
+    except Exception as e:
         print(f"[OPOZORILO] MS365 RSS status: {e}")
 
     # 3. Uradni Azure Status RSS (vpliva na jedrno infrastrukturo, Entra & M365)
@@ -600,7 +600,7 @@ def fetch_m365_status(now_utc: datetime) -> dict:
         active_items = []
         for it in found_items:
             blob = f"{it['title']} {it['summary']}".lower()
-            text_resolved = any(w in blob for w in ["resolved", "restored", "all products are operational", "mitigated", "completed", "no active", "healthy"])
+            text_resolved = any(w in blob for w in ["resolved", "restored", "all products are operational", "mitigated", "completed", "no active", "healthy", "operating normally"])
             if not it.get("resolved") and not text_resolved:
                 active_items.append(it)
 
@@ -610,8 +610,8 @@ def fetch_m365_status(now_utc: datetime) -> dict:
             result["state"] = "warning"
             result["headline"] = active_items[0]["title"]
             result["headline_en"] = active_items[0]["title"]
-            result["details"] = active_items[0]["summary"] or "Zaznana aktivna motnja storitev Microsoft 365."
-            result["details_en"] = active_items[0]["summary"] or "Active Microsoft 365 service disruption detected."
+            result["details"] = active_items[0]["summary"] or "Zaznana aktivna motnja storitev Microsoft 365 / Azure."
+            result["details_en"] = active_items[0]["summary"] or "Active Microsoft 365 / Azure service disruption detected."
         elif result["state"] == "ok":
             result["headline"] = "Vse storitve delujejo normalno"
             result["headline_en"] = "All services are operational"
@@ -620,8 +620,8 @@ def fetch_m365_status(now_utc: datetime) -> dict:
     elif result["state"] == "ok":
         result["headline"] = "Vse storitve delujejo normalno"
         result["headline_en"] = "All services are operational"
-        result["details"] = "Na javnem portalu status.cloud.microsoft trenutno ni aktivnih globalnih izpadov."
-        result["details_en"] = "No active global outages reported on status.cloud.microsoft."
+        result["details"] = "Na javnih portalih M365 in Azure Status trenutno ni aktivnih globalnih izpadov."
+        result["details_en"] = "No active global outages reported on M365 or Azure Status portals."
 
     result["updated"] = now_utc.astimezone(LOCAL_TZ).strftime("%d.%m.%y ob %H:%M")
     return result
@@ -1002,15 +1002,15 @@ def format_time_ago_pair(dt: datetime, now_utc: datetime) -> tuple[str, str]:
 def build_sources_html(source_stats: list[dict]) -> str:
     cat_names = {
         "critical": ("🔴 Kritična varnost & Opozorila", "🔴 Critical Security & Advisories"),
-        "malware": ("🦠 Virus, Malware & Prevare", "🦠 Virus, Malware & Scams"),
+        "cyber": ("🛡️ Cyber Security & Analize", "🛡️ Cyber Security & Analysis"),
+        "malware": ("🦠 Malware & Prevare", "🦠 Malware & Scams"),
         "darkweb": ("🕵️ Darkweb & Uhajanje podatkov", "🕵️ Darkweb & Data Breaches"),
-        "windows": ("🪟 Windows & Windows 11", "🪟 Windows & Windows 11"),
-        "software": ("📦 Programi & Posodobitve", "📦 Software & Updates"),
         "m365": ("☁️ Microsoft 365 & Office", "☁️ Microsoft 365 & Office"),
         "entra": ("🔐 Azure & Entra", "🔐 Azure & Entra"),
-        "cyber": ("🛡️ Cyber Security & Analize", "🛡️ Cyber Security & Analysis"),
+        "windows": ("🪟 Windows & Windows 11", "🪟 Windows & Windows 11"),
+        "software": ("📦 Programi & Posodobitve", "📦 Software & Updates"),
         "android": ("📱 Android", "📱 Android"),
-        "iphone": ("🍎 iPhone / iOS", "🍎 iPhone / iOS"),
+        "iphone": ("🍎 Apple / iOS", "🍎 Apple / iOS"),
     }
     groups = {}
     for s in source_stats:
@@ -1038,7 +1038,7 @@ def build_m365_panel_html(m365_status: dict, articles: list[dict], now_utc: date
     cutoff_48h = now_utc - timedelta(hours=48)
     outage_news = [
         a for a in articles
-        if "m365" in a["categories"]
+        if ("m365" in a["categories"] or "entra" in a["categories"])
         and a["published"] >= cutoff_48h
         and any(k in f"{a['title']} {a['summary']}".lower() for k in ["outage", "down", "service health", "degradation", "incident", "unavailable"])
     ][:3]
@@ -1047,8 +1047,8 @@ def build_m365_panel_html(m365_status: dict, articles: list[dict], now_utc: date
     if m365_status["state"] == "ok" and recent_24h_outage:
         m365_status["state"] = "warning"
         m365_status["active_count"] = max(1, m365_status.get("active_count", 0))
-        m365_status["headline"] = "Poročila o možnih motnjah M365"
-        m365_status["headline_en"] = "Potential M365 disruption reports"
+        m365_status["headline"] = "Poročila o možnih motnjah M365 / Azure"
+        m365_status["headline_en"] = "Potential M365 / Azure disruption reports"
         m365_status["details"] = outage_news[0]["title"]
         m365_status["details_en"] = outage_news[0]["title"]
 
@@ -1060,7 +1060,7 @@ def build_m365_panel_html(m365_status: dict, articles: list[dict], now_utc: date
         )
         incidents_html = (
             '<div class="health-sub">'
-            '<strong class="i18n" data-sl="Zadnji zapisi s status.cloud.microsoft:" data-en="Recent entries from status.cloud.microsoft:">Zadnji zapisi s status.cloud.microsoft:</strong>'
+            '<strong class="i18n" data-sl="Zadnji zapisi (M365 & Azure Status):" data-en="Recent entries (M365 & Azure Status):">Zadnji zapisi (M365 &amp; Azure Status):</strong>'
             f'<ul>{lis}</ul></div>'
         )
 
@@ -1072,7 +1072,7 @@ def build_m365_panel_html(m365_status: dict, articles: list[dict], now_utc: date
         )
         news_html = (
             '<div class="health-sub">'
-            '<strong class="i18n" data-sl="Novice o izpadih M365 (zadnjih 48h):" data-en="M365 outage reports (last 48h):">Novice o izpadih M365 (zadnjih 48h):</strong>'
+            '<strong class="i18n" data-sl="Novice o izpadih M365 / Azure (zadnjih 48h):" data-en="M365 / Azure outage reports (last 48h):">Novice o izpadih M365 / Azure (zadnjih 48h):</strong>'
             f'<ul>{n_lis}</ul></div>'
         )
 
@@ -1202,13 +1202,13 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
 
         cat_labels = {
             "critical": ("🔴 Varnostno opozorilo", "🔴 Security Alert", "cat-critical", ""),
-            "malware": ("🦠 Virus & Malware", "🦠 Virus & Malware", "cat-malware", ""),
+            "cyber": ("Cyber Security", "Cyber Security", "cat-cyber", cyber_shield_svg),
+            "malware": ("🦠 Malware", "🦠 Malware", "cat-malware", ""),
             "darkweb": ("🕵️ Darkweb & Uhani", "🕵️ Darkweb & Leaks", "cat-darkweb", ""),
-            "win11": ("🪟 Windows 11", "🪟 Windows 11", "cat-win11", ""),
-            "windows": ("🪟 Windows & Patching", "🪟 Windows & Patching", "cat-windows", ""),
             "m365": ("Microsoft 365", "Microsoft 365", "cat-m365", cloud_svg),
             "entra": ("🔐 Azure & Entra", "🔐 Azure & Entra", "cat-entra", ""),
-            "cyber": ("Cyber Security", "Cyber Security", "cat-cyber", cyber_shield_svg),
+            "win11": ("🪟 Windows 11", "🪟 Windows 11", "cat-win11", ""),
+            "windows": ("🪟 Windows & Patching", "🪟 Windows & Patching", "cat-windows", ""),
             "software": ("📦 Programi", "📦 Software", "cat-software", ""),
             "android": ("📱 Android", "📱 Android", "cat-android", ""),
             "iphone": ("🍎 Apple", "🍎 Apple", "cat-iphone", ""),
@@ -2076,7 +2076,7 @@ __WINTER_CSS__
           <div class="stat-box">🚨 KEV: <strong>__KEV_COUNT__</strong></div>
         </div>
         <div class="health-row">
-          <button class="health-btn __M365_BTN_CLASS__" onclick="toggleHealthPanel('m365')" title="MS365 Service Health">
+          <button class="health-btn __M365_BTN_CLASS__" onclick="toggleHealthPanel('m365')" title="MS365 &amp; Azure Service Health">
             __M365_DOT__ <span>__M365_LABEL__</span> ▾
           </button>
           <button class="health-btn __IC_BTN_CLASS__" onclick="toggleHealthPanel('ic')" title="Impossible Cloud Status">
@@ -2095,7 +2095,7 @@ __WINTER_CSS__
     </section>
 
     <div class="controls">
-    <div class="tabs">
+      <div class="tabs">
         <button class="tab-btn active" onclick="setCategory('all', this, 'Vse kategorije', 'All categories')"><span class="i18n" data-sl="Vse" data-en="All">Vse</span></button>
         <button class="tab-btn" onclick="setCategory('critical', this, '🔴 Kritično', '🔴 Critical')"><span class="crit-dot"></span> <span class="i18n" data-sl="Kritično" data-en="Critical">Kritično</span></button>
         <button class="tab-btn" onclick="setCategory('cyber', this, '🛡️ Cyber Security', '🛡️ Cyber Security')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg> Cyber</button>
@@ -2109,7 +2109,7 @@ __WINTER_CSS__
         <button class="tab-btn" onclick="setCategory('iphone', this, '🍎 Apple', '🍎 Apple')">🍎 Apple</button>
       </div>
       <div class="right-controls">
-        <input type="search" id="searchInput" placeholder="Išči (npr. Darkweb, Viber, Win 11, CVE)..." data-ph-sl="Išči (npr. Darkweb, Viber, Win 11, CVE)..." data-ph-en="Search (e.g. Darkweb, Viber, Win 11, CVE)..." oninput="applyFilters()">
+        <input type="search" id="searchInput" placeholder="Išči (npr. Azure, Darkweb, Win 11, CVE)..." data-ph-sl="Išči (npr. Azure, Darkweb, Win 11, CVE)..." data-ph-en="Search (e.g. Azure, Darkweb, Win 11, CVE)..." oninput="applyFilters()">
         <select id="daysSelect" onchange="applyFilters()">
           <option value="7" class="i18n" data-sl="Zadnjih 7 dni" data-en="Last 7 days">Zadnjih 7 dni</option>
           <option value="3" class="i18n" data-sl="Zadnje 3 dni" data-en="Last 3 days">Zadnje 3 dni</option>
@@ -2573,7 +2573,7 @@ def main():
     now_utc = datetime.now(timezone.utc)
     cutoff_dt = now_utc - timedelta(days=DAYS_BACK)
 
-    print("Preverjam MS365 Service Health...")
+    print("Preverjam MS365 & Azure Service Health...")
     m365_status = fetch_m365_status(now_utc)
 
     print("Preverjam Impossible Cloud Status...")
