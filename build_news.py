@@ -1166,7 +1166,7 @@ def build_html(articles: list[dict], source_stats: list[dict], m365_status: dict
             "cyber": ("Cyber Security", "Cyber Security", "cat-cyber", cyber_shield_svg),
             "software": ("📦 Programi", "📦 Software", "cat-software", ""),
             "android": ("📱 Android", "📱 Android", "cat-android", ""),
-            "iphone": ("🍎 iPhone", "🍎 iPhone", "cat-iphone", ""),
+            "iphone": ("🍎 Apple", "🍎 Apple", "cat-iphone", ""),
         }
         lbl_sl, lbl_en, cat_cls, icon_svg = cat_labels.get(pill_key, ("📰 Novice", "📰 News", "cat-cyber", ""))
         cat_inner = f'{icon_svg}<span class="i18n" data-sl="{html.escape(lbl_sl)}" data-en="{html.escape(lbl_en)}">{html.escape(lbl_sl)}</span>'
@@ -2050,18 +2050,18 @@ __WINTER_CSS__
     </section>
 
     <div class="controls">
-      <div class="tabs">
+    <div class="tabs">
         <button class="tab-btn active" onclick="setCategory('all', this, 'Vse kategorije', 'All categories')"><span class="i18n" data-sl="Vse" data-en="All">Vse</span></button>
         <button class="tab-btn" onclick="setCategory('critical', this, '🔴 Kritično', '🔴 Critical')"><span class="crit-dot"></span> <span class="i18n" data-sl="Kritično" data-en="Critical">Kritično</span></button>
-        <button class="tab-btn" onclick="setCategory('malware', this, '🦠 Virus & Malware', '🦠 Virus & Malware')">🦠 Virus &amp; Malware</button>
+        <button class="tab-btn" onclick="setCategory('cyber', this, '🛡️ Cyber Security', '🛡️ Cyber Security')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg> Cyber</button>
+        <button class="tab-btn" onclick="setCategory('malware', this, '🦠 Malware', '🦠 Malware')">🦠 Malware</button>
         <button class="tab-btn" onclick="setCategory('darkweb', this, '🕵️ Darkweb', '🕵️ Darkweb')">🕵️ Darkweb</button>
-        <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows', '🪟 Windows')">🪟 Windows</button>
-        <button class="tab-btn" onclick="setCategory('software', this, '📦 Programi', '📦 Software')">📦 <span class="i18n" data-sl="Programi" data-en="Software">Programi</span></button>
         <button class="tab-btn" onclick="setCategory('m365', this, '☁️ Microsoft 365', '☁️ Microsoft 365')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#38bdf8"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg> M365</button>
         <button class="tab-btn" onclick="setCategory('entra', this, '🔐 MS Entra', '🔐 MS Entra')">🔐 MS Entra</button>
-        <button class="tab-btn" onclick="setCategory('cyber', this, '🛡️ Cyber Security', '🛡️ Cyber Security')"><svg class="ico-svg" viewBox="0 0 24 24" fill="#22c55e"><path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z"/></svg> Cyber</button>
+        <button class="tab-btn" onclick="setCategory('windows', this, '🪟 Windows', '🪟 Windows')">🪟 Windows</button>
+        <button class="tab-btn" onclick="setCategory('software', this, '📦 Programi', '📦 Software')">📦 <span class="i18n" data-sl="Programi" data-en="Software">Programi</span></button>
         <button class="tab-btn" onclick="setCategory('android', this, '📱 Android', '📱 Android')">📱 Android</button>
-        <button class="tab-btn" onclick="setCategory('iphone', this, '🍎 iPhone', '🍎 iPhone')">🍎 iPhone</button>
+        <button class="tab-btn" onclick="setCategory('iphone', this, '🍎 Apple', '🍎 Apple')">🍎 Apple</button>
       </div>
       <div class="right-controls">
         <input type="search" id="searchInput" placeholder="Išči (npr. Darkweb, Viber, Win 11, CVE)..." data-ph-sl="Išči (npr. Darkweb, Viber, Win 11, CVE)..." data-ph-en="Search (e.g. Darkweb, Viber, Win 11, CVE)..." oninput="applyFilters()">
