@@ -95,6 +95,7 @@ FEEDS = [
     },
 
     # ☁️ Microsoft 365 & Office
+    {"name": "M365 Message Center", "url": "https://mc.merill.net/rss.xml", "category": "m365", "priority": 9, "max_items": 18},
     {"name": "O365 for IT Pros", "url": "https://office365itpros.com/feed/", "category": "m365", "priority": 10, "max_items": 15},
     {"name": "Office Watch", "url": "https://office-watch.com/feed/", "category": "m365", "priority": 9, "max_items": 15},
     {"name": "O365 Reports", "url": "https://o365reports.com/feed/", "category": "m365", "priority": 8, "max_items": 12},
@@ -194,8 +195,9 @@ CRITICAL_KEYWORDS = [
     ("ms-defcon", 35), ("bsod", 25), ("boot failure", 30), ("data breach", 24),
     ("backdoor", 30), ("botnet", 20), ("botched", 25), ("warning", 20), ("opozoril", 30),
     ("outage", 25), ("service degradation", 20), ("known issue", 22), ("breaks ", 20),
-    ("infostealer", 25), ("stealer", 22), ("trojan", 22), ("phishing", 18), ("smishing", 22),
-    ("dark web", 20), ("leaked", 18)
+("infostealer", 25), ("stealer", 22), ("trojan", 22), ("phishing", 18), ("smishing", 22),
+    ("dark web", 20), ("leaked", 18),
+    ("major change", 24), ("retirement", 20), ("admin impact", 16), ("action required", 24)
 ]
 
 PRODUCT_KEYWORDS = [
